@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useHref, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Ban, Check, ChevronLeft, Gift, Minus, Plus, Printer, Trash2, X } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
@@ -83,6 +83,9 @@ export default function StaffTableSessionPage() {
   const [compReason, setCompReason] = useState('')
   const [comping, setComping] = useState(false)
   const [uncompingItemId, setUncompingItemId] = useState<string | null>(null)
+  const [dishSearch, setDishSearch] = useState('')
+  // The print page's address under the app's base path, as the Print Bill link has it.
+  const printBillHref = useHref(`/print/dinein-bill/${id ?? ''}`)
 
   function load() {
     if (!id) return
@@ -316,7 +319,22 @@ export default function StaffTableSessionPage() {
   const draftTotal = draft.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0)
   const remaining = session.total - paidTotal(session)
   const categories = Array.from(new Map(products.map((p) => [p.categoryId, p.categoryName])).entries())
-  const visibleProducts = selectedCategoryId === ALL_CATEGORY_ID ? products : products.filter((p) => p.categoryId === selectedCategoryId)
+  const searchText = dishSearch.trim().toLowerCase()
+  // Typing a name searches the whole menu, whatever category is picked.
+  const visibleProducts = searchText
+    ? products.filter((p) => p.name.toLowerCase().includes(searchText))
+    : selectedCategoryId === ALL_CATEGORY_ID
+      ? products
+      : products.filter((p) => p.categoryId === selectedCategoryId)
+  // F8 does what the big button at the bottom shows.
+  const mainAction =
+    session.status === 1 && draft.length > 0 && !firing
+      ? handleFireRound
+      : session.status === 1 && draft.length === 0 && session.rounds.length > 0 && !busy
+        ? handleRequestBill
+        : session.status === 2 && remaining <= 0 && !busy
+          ? handleClose
+          : undefined
 
   return (
     <div className="flex flex-col gap-6 pb-24">
@@ -339,6 +357,22 @@ export default function StaffTableSessionPage() {
           <CardContent className="flex flex-col gap-4 p-5">
             <h2 className="font-display text-xl font-semibold">Fire a new round</h2>
             <p className="text-muted-foreground -mt-2 text-sm">Tap a dish to add it, then send the round to the kitchen.</p>
+
+            <Input
+              data-dish-search
+              value={dishSearch}
+              onChange={(e) => setDishSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && searchText && visibleProducts.length > 0) {
+                  e.preventDefault()
+                  addProductToDraft(visibleProducts[0])
+                  setDishSearch('')
+                } else if (e.key === 'Escape') setDishSearch('')
+              }}
+              placeholder="Find a dish by name and press Enter to add it (F2)"
+              aria-label="Find a dish"
+              className="h-11 text-base"
+            />
 
             <div className="flex gap-2 overflow-x-auto pb-1">
               <button
@@ -512,7 +546,7 @@ export default function StaffTableSessionPage() {
               <Link to={`/print/dinein-bill/${session.id}`} target="_blank">
                 <Button variant="outline" size="sm" className="h-10 gap-1.5">
                   <Printer className="size-4" />
-                  Print Bill
+                  Print Bill (F9)
                 </Button>
               </Link>
             </div>
@@ -697,12 +731,12 @@ export default function StaffTableSessionPage() {
             </div>
             {session.status === 1 && draft.length > 0 && (
               <Button size="lg" variant="gold" disabled={firing} onClick={handleFireRound}>
-                {firing ? 'Firing...' : `Fire to Kitchen · ${formatCurrency(draftTotal)}`}
+                {firing ? 'Firing...' : `Fire to Kitchen (F8) · ${formatCurrency(draftTotal)}`}
               </Button>
             )}
             {session.status === 1 && draft.length === 0 && session.rounds.length > 0 && (
               <Button size="lg" variant="outline" disabled={busy} onClick={handleRequestBill}>
-                Request Bill
+                Request Bill (F8)
               </Button>
             )}
             {session.status === 1 && draft.length === 0 && session.rounds.length === 0 && (
@@ -715,7 +749,7 @@ export default function StaffTableSessionPage() {
             )}
             {session.status === 2 && remaining <= 0 && (
               <Button size="lg" variant="gold" disabled={busy} onClick={handleClose}>
-                {busy ? 'Closing...' : 'Close Table'}
+                {busy ? 'Closing...' : 'Close Table (F8)'}
               </Button>
             )}
           </div>
@@ -825,6 +859,36 @@ export default function StaffTableSessionPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <TableKeys
+        onMain={mainAction}
+        onPrint={session.status === 2 ? () => window.open(printBillHref, '_blank') : undefined}
+      />
     </div>
   )
+}
+
+/**
+ * Billing by keyboard on a counter PC: F2 finds a dish, F8 does the big button at the bottom (fire to kitchen, request
+ * the bill, close the table), F9 prints the bill. Held keys don't repeat, and an open dialog keeps its own keys.
+ */
+function TableKeys({ onMain, onPrint }: { onMain?: () => void; onPrint?: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]')) return
+      if (e.key === 'F2') {
+        e.preventDefault()
+        document.querySelector<HTMLInputElement>('[data-dish-search]')?.focus()
+      } else if (e.key === 'F8') {
+        e.preventDefault()
+        onMain?.()
+      } else if (e.key === 'F9' && onPrint) {
+        e.preventDefault()
+        onPrint()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onMain, onPrint])
+  return null
 }

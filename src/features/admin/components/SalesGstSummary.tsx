@@ -6,8 +6,9 @@ import { Input } from '@/components/ui/input'
 import { adminApiGet } from '@/lib/api/adminClient'
 import { ApiError } from '@/lib/api/client'
 import { rupeesAndPaise } from '@/lib/whatsapp'
+import { DaySummaryWhatsApp } from './DaySummaryWhatsApp'
 
-interface SalesDay {
+export interface SalesDay {
   date: string
   dineInBills: number
   dineInTaxable: number
@@ -21,7 +22,7 @@ interface SalesDay {
   total: number
 }
 
-interface SalesSummary {
+export interface SalesSummary {
   from: string
   to: string
   days: SalesDay[]
@@ -186,6 +187,7 @@ export function SalesGstSummary() {
               <Download className="size-3.5" />
               CSV
             </Button>
+            <DaySummaryWhatsApp from={from} to={to} label="WhatsApp" />
           </div>
         </div>
 

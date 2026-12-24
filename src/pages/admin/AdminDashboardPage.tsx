@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Bike, ClipboardCheck, IndianRupee, PackageX, Receipt, TrendingUp, Users, UtensilsCrossed, XCircle } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { StatCard } from '@/features/admin/components/StatCard'
+import { DaySummaryWhatsApp } from '@/features/admin/components/DaySummaryWhatsApp'
 import { RevenueChart } from '@/features/admin/components/RevenueChart'
 import { OrdersChart } from '@/features/admin/components/OrdersChart'
 import { TopSellingList } from '@/features/admin/components/TopSellingList'
@@ -110,9 +111,12 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Dashboard</h1>
-        <p className="text-muted-foreground text-sm">Overview of today's performance</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold">Dashboard</h1>
+          <p className="text-muted-foreground text-sm">Overview of today's performance</p>
+        </div>
+        <DaySummaryWhatsApp />
       </div>
 
       <div>
