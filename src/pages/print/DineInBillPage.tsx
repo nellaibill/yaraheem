@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { Printer } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PrintHeader } from '@/features/print/components/PrintHeader'
+import { CompositionNote, GstRows, RegistrationLine, WhatsAppBill } from '@/features/print/components/BillExtras'
+import { billMessage, billTitle } from '@/lib/whatsapp'
 import { fetchTableSession } from '@/lib/api/dineInApi'
 import { cn, formatCurrency } from '@/lib/utils'
 import { SITE } from '@/lib/constants'
@@ -52,13 +54,27 @@ export default function DineInBillPage() {
 
   const items = session.rounds.filter((r) => r.status !== 5).flatMap((r) => r.items)
   const paidPayments = session.payments.filter((p) => p.status === 2)
+  const composition = !!session.compositionScheme
+  const message = billMessage({
+    shop: SITE.name,
+    title: `${session.billNumber ? `Bill ${session.billNumber}` : 'Bill'} · ${/^table/i.test(session.tableLabel) ? session.tableLabel : `Table ${session.tableLabel}`} · ${new Date(session.closedAt ?? session.openedAt).toLocaleDateString('en-IN')}`,
+    lines: items.filter((i) => !i.isComped).map((i) => ({ name: i.productName, quantity: i.quantity, amount: i.lineTotal })),
+    extras: [
+      ['Discount', -session.discountAmount],
+      [composition ? 'Tax' : `GST ${session.taxRatePercent}%`, session.taxAmount],
+      ['Service charge', session.serviceChargeAmount],
+    ],
+    total: session.total,
+    footer: `Thank you for dining with ${SITE.name}!`,
+  })
 
   return (
     <div className="min-h-screen bg-gray-100 py-10 print:bg-white print:py-0">
-      <div className="no-print mx-auto mb-4 flex max-w-xl justify-end gap-2">
+      <div className="no-print mx-auto mb-4 flex max-w-xl flex-wrap justify-end gap-2">
         <Button variant="outline" asChild>
           <Link to={`/staff/sessions/${session.id}`}>Back</Link>
         </Button>
+        <WhatsAppBill message={message} />
         <Button variant="gold" className="gap-2" onClick={() => window.print()}>
           <Printer className="size-4" />
           Print Bill
@@ -66,14 +82,8 @@ export default function DineInBillPage() {
       </div>
 
       <div className="print-page mx-auto max-w-xl bg-white p-8 text-black shadow-lg print:max-w-none print:shadow-none">
-        <PrintHeader subtitle={session.gstin ? 'Tax Invoice' : 'Bill'} />
-        {(session.gstin || session.fssaiLicenseNumber) && (
-          <p className="mt-2 text-xs text-gray-700">
-            {session.gstin && <span>GSTIN: {session.gstin}</span>}
-            {session.gstin && session.fssaiLicenseNumber && ' · '}
-            {session.fssaiLicenseNumber && <span>FSSAI Lic. No: {session.fssaiLicenseNumber}</span>}
-          </p>
-        )}
+        <PrintHeader subtitle={billTitle(session.gstin, composition)} />
+        <RegistrationLine gstin={session.gstin} fssai={session.fssaiLicenseNumber} sac={composition ? null : session.sacCode} />
 
         <div className="mt-4 flex justify-between text-sm">
           <div>
@@ -137,17 +147,8 @@ export default function DineInBillPage() {
               <span>-{formatCurrency(session.discountAmount)}</span>
             </div>
           )}
-          {session.gstin && session.cgstAmount !== undefined ? (
-            <>
-              <div className="flex justify-between">
-                <span className="text-gray-600">CGST ({session.taxRatePercent / 2}%)</span>
-                <span>{formatCurrency(session.cgstAmount)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">SGST ({session.taxRatePercent / 2}%)</span>
-                <span>{formatCurrency(session.sgstAmount ?? 0)}</span>
-              </div>
-            </>
+          {composition ? null : session.gstin && session.cgstAmount !== undefined ? (
+            <GstRows rate={session.taxRatePercent} cgst={session.cgstAmount} sgst={session.sgstAmount ?? 0} />
           ) : (
             <div className="flex justify-between">
               <span className="text-gray-600">Tax ({session.taxRatePercent}%)</span>
@@ -179,6 +180,8 @@ export default function DineInBillPage() {
             ))}
           </div>
         )}
+
+        <CompositionNote show={composition && !!session.gstin} />
 
         <div className="mt-10 border-t border-dashed border-gray-400 pt-4 text-center text-xs text-gray-500">
           <p>Thank you for dining with {SITE.name}!</p>

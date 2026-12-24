@@ -164,6 +164,18 @@ namespace Ecommerce.Database.Migrations.Migrations.Orders
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("subtotal");
 
+                    b.Property<decimal>("TaxAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(12,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("tax_amount");
+
+                    b.Property<decimal>("TaxRatePercent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(5,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("tax_rate_percent");
+
                     b.Property<decimal>("Total")
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("total");

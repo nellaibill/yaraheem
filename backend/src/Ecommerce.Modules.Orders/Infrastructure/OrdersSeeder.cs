@@ -17,7 +17,8 @@ public static class OrdersSeeder
         IdentityDbContext identityDb,
         CatalogDbContext catalogDb,
         PaymentsDbContext paymentsDb,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        decimal taxRatePercent = 0m)
     {
         if (await ordersDb.Orders.AnyAsync(cancellationToken))
         {
@@ -51,6 +52,8 @@ public static class OrdersSeeder
                 Status = OrderStatus.Pending,
                 Subtotal = spec.Product.Price,
                 Total = spec.Product.Price,
+                TaxRatePercent = taxRatePercent,
+                TaxAmount = Ecommerce.Shared.Infrastructure.Pricing.IncludedTax.Of(spec.Product.Price, taxRatePercent),
                 ShippingAddress = new Address
                 {
                     FullName = $"{spec.User.FirstName} {spec.User.LastName}",

@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { Printer } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PrintHeader } from '@/features/print/components/PrintHeader'
+import { CompositionNote, GstRows, RegistrationLine, WhatsAppBill } from '@/features/print/components/BillExtras'
+import { billMessage, billTitle, rupeesAndPaise } from '@/lib/whatsapp'
 import { fetchAdminOrder } from '@/lib/api/adminOrdersApi'
 import { formatCurrency } from '@/lib/utils'
 import { SITE } from '@/lib/constants'
@@ -56,13 +58,28 @@ export default function InvoicePage() {
   }
 
   const address = order.shippingAddress
+  const composition = !!order.compositionScheme
+  const tax = order.taxAmount ?? 0
+  const cgst = Math.round((tax / 2) * 100) / 100
+  const message = billMessage({
+    shop: SITE.name,
+    title: `Order ${order.orderNumber} · ${new Date(order.createdAt).toLocaleDateString('en-IN')}`,
+    lines: order.items.map((i) => ({ name: i.productName, quantity: i.quantity, amount: i.lineTotal })),
+    extras: [
+      ['Delivery', order.deliveryFee],
+      ['Discount', -order.discountAmount],
+    ],
+    total: order.total,
+    footer: tax > 0 ? `Includes GST ${rupeesAndPaise(tax)}. Thank you for ordering from ${SITE.name}!` : `Thank you for ordering from ${SITE.name}!`,
+  })
 
   return (
     <div className="min-h-screen bg-gray-100 py-10 print:bg-white print:py-0">
-      <div className="no-print mx-auto mb-4 flex max-w-2xl justify-end gap-2">
+      <div className="no-print mx-auto mb-4 flex max-w-2xl flex-wrap justify-end gap-2">
         <Button variant="outline" asChild>
           <Link to="/admin/orders">Back</Link>
         </Button>
+        <WhatsAppBill phone={address.phoneNumber} message={message} />
         <Button variant="gold" className="gap-2" onClick={() => window.print()}>
           <Printer className="size-4" />
           Print Invoice
@@ -70,7 +87,8 @@ export default function InvoicePage() {
       </div>
 
       <div className="print-page mx-auto max-w-2xl bg-white p-10 text-black shadow-lg print:max-w-none print:shadow-none">
-        <PrintHeader subtitle="Tax Invoice" />
+        <PrintHeader subtitle={billTitle(order.gstin, composition)} />
+        <RegistrationLine gstin={order.gstin} fssai={order.fssaiLicenseNumber} sac={composition ? null : order.sacCode} />
 
         <div className="mt-6 flex justify-between text-sm">
           <div>
@@ -95,7 +113,6 @@ export default function InvoicePage() {
               <span className="font-semibold">Payment:</span>{' '}
               {order.paymentMethod ? (PAYMENT_METHOD_LABELS[order.paymentMethod] ?? order.paymentMethod) : 'Not recorded'}
             </p>
-            <p className="text-gray-500">GSTIN: 36AABCU1234A1Z5 (mock)</p>
           </div>
         </div>
 
@@ -139,11 +156,22 @@ export default function InvoicePage() {
             <span>Total</span>
             <span>{formatCurrency(order.total)}</span>
           </div>
+          {tax > 0 && (
+            <div className="mt-2 flex flex-col gap-1 border-t border-gray-200 pt-2 text-xs">
+              <div className="flex justify-between">
+                <span className="text-gray-600">Taxable value</span>
+                <span>{rupeesAndPaise(order.total - tax)}</span>
+              </div>
+              <GstRows rate={order.taxRatePercent ?? 0} cgst={cgst} sgst={tax - cgst} included />
+            </div>
+          )}
         </div>
+
+        <CompositionNote show={composition && !!order.gstin} />
 
         <div className="mt-10 border-t border-dashed border-gray-400 pt-4 text-center text-xs text-gray-500">
           <p>Thank you for ordering from {SITE.name}!</p>
-          <p>This is a system-generated invoice for a proof-of-concept demo.</p>
+          {tax > 0 && <p>Prices include GST.</p>}
         </div>
       </div>
     </div>

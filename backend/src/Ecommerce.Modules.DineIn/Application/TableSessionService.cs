@@ -363,6 +363,8 @@ public sealed class TableSessionService(
             : new BillBreakdown(session.Subtotal ?? 0m, session.DiscountAmount ?? 0m, session.TaxAmount ?? 0m, session.ServiceChargeAmount ?? 0m, session.TotalAmount.Value);
         var rates = billingOptions.Value;
         var cgst = Math.Round(breakdown.TaxAmount / 2, 2, MidpointRounding.AwayFromZero);
+        // A closed bill keeps the tax it was closed with, even if the restaurant later moves to or from composition.
+        var taxCharged = breakdown.TaxAmount != 0;
 
         return new TableSessionDto(
             session.Id,
@@ -379,7 +381,7 @@ public sealed class TableSessionService(
             breakdown.Subtotal,
             breakdown.DiscountAmount,
             session.DiscountReason,
-            rates.TaxRatePercent,
+            taxCharged ? rates.TaxRatePercent : rates.EffectiveTaxRatePercent,
             breakdown.TaxAmount,
             rates.ServiceChargePercent,
             breakdown.ServiceChargeAmount,
@@ -388,7 +390,9 @@ public sealed class TableSessionService(
             rates.Gstin,
             rates.FssaiLicenseNumber,
             cgst,
-            breakdown.TaxAmount - cgst);
+            breakdown.TaxAmount - cgst,
+            rates.SacCode,
+            rates.CompositionScheme && !taxCharged);
     }
 
     /// <summary>DI/2627/00001: the next number in the financial year (April to March, India time) of the closing date.</summary>
@@ -516,7 +520,7 @@ public sealed class TableSessionService(
         var discountedSubtotal = subtotal - discountAmount;
 
         var rates = billingOptions.Value;
-        var taxAmount = Math.Round(discountedSubtotal * rates.TaxRatePercent / 100m, 2);
+        var taxAmount = Math.Round(discountedSubtotal * rates.EffectiveTaxRatePercent / 100m, 2);
         var serviceChargeAmount = Math.Round(discountedSubtotal * rates.ServiceChargePercent / 100m, 2);
         return new BillBreakdown(subtotal, discountAmount, taxAmount, serviceChargeAmount, discountedSubtotal + taxAmount + serviceChargeAmount);
     }

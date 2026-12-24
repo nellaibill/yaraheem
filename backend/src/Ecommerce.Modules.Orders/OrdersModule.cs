@@ -18,6 +18,8 @@ public static class OrdersModule
                 .MigrationsHistoryTable("__ef_migrations_history", OrdersDbContext.Schema)
                 .MigrationsAssembly("Ecommerce.Database.Migrations")));
 
+        services.Configure<Ecommerce.Shared.Infrastructure.Pricing.RestaurantTaxOptions>(
+            configuration.GetSection(Ecommerce.Shared.Infrastructure.Pricing.RestaurantTaxOptions.SectionName));
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<IOrderStatusTransitionService, OrderStatusTransitionService>();
         services.AddValidatorsFromAssemblyContaining(typeof(OrdersModule));

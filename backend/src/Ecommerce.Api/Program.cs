@@ -177,6 +177,7 @@ try
     app.MapAdminCustomerEndpoints();
     app.MapInventoryEndpoints();
     app.MapAdminInventoryEndpoints();
+    app.MapAdminReportEndpoints();
     app.MapPaymentEndpoints();
     app.MapPaymentOrderEndpoints();
     app.MapLeadsEndpoints();
@@ -233,7 +234,8 @@ try
                 services.GetRequiredService<OrdersDbContext>(),
                 services.GetRequiredService<IdentityDbContext>(),
                 services.GetRequiredService<CatalogDbContext>(),
-                services.GetRequiredService<PaymentsDbContext>());
+                services.GetRequiredService<PaymentsDbContext>(),
+                taxRatePercent: services.GetRequiredService<IOptions<Ecommerce.Shared.Infrastructure.Pricing.RestaurantTaxOptions>>().Value.EffectiveTaxRatePercent);
         }
 
         await CouponsSeeder.SeedAsync(services.GetRequiredService<CouponsDbContext>());

@@ -75,7 +75,7 @@ public static class DemoDataSeeder
         var partner1 = partner1User is null ? null : await deliveryDb.DeliveryPartners.FirstOrDefaultAsync(p => p.UserId == partner1User.Id, cancellationToken);
         var partner2 = partner2User is null ? null : await deliveryDb.DeliveryPartners.FirstOrDefaultAsync(p => p.UserId == partner2User.Id, cancellationToken);
 
-        await SeedOrdersAsync(ordersDb, paymentsDb, deliveryDb, customer1.Id, customer2.Id, partner1?.Id, partner2?.Id, products, cancellationToken);
+        await SeedOrdersAsync(ordersDb, paymentsDb, deliveryDb, customer1.Id, customer2.Id, partner1?.Id, partner2?.Id, products, rates.EffectiveTaxRatePercent, cancellationToken);
         await SeedDineInAsync(dineInDb, waiter.Id, products, rates, cancellationToken);
     }
 
@@ -88,6 +88,7 @@ public static class DemoDataSeeder
         Guid? partner1Id,
         Guid? partner2Id,
         List<Product> products,
+        decimal taxRatePercent,
         CancellationToken cancellationToken)
     {
         var datePrefix = DateTimeOffset.UtcNow.ToString("yyyyMMdd");
@@ -116,6 +117,8 @@ public static class DemoDataSeeder
                 DeliveryFee = deliveryFee,
                 DiscountAmount = 0m,
                 Total = total,
+                TaxRatePercent = taxRatePercent,
+                TaxAmount = Ecommerce.Shared.Infrastructure.Pricing.IncludedTax.Of(total, taxRatePercent),
                 ShippingAddress = new Address
                 {
                     FullName = spec.Name,
@@ -207,7 +210,7 @@ public static class DemoDataSeeder
         AddRoundItems(roundA, products, 0, 1);
         closedA.Rounds.Add(roundA);
         var subtotalA = roundA.Items.Sum(i => i.UnitPrice * i.Quantity);
-        var taxA = Math.Round(subtotalA * rates.TaxRatePercent / 100m, 2);
+        var taxA = Math.Round(subtotalA * rates.EffectiveTaxRatePercent / 100m, 2);
         var serviceChargeA = Math.Round(subtotalA * rates.ServiceChargePercent / 100m, 2);
         var totalA = subtotalA + taxA + serviceChargeA;
         closedA.Payments.Add(new DineInPayment
@@ -268,7 +271,7 @@ public static class DemoDataSeeder
         AddRoundItems(roundC, products, 6, 2);
         closedC.Rounds.Add(roundC);
         var subtotalC = roundC.Items.Sum(i => i.UnitPrice * i.Quantity);
-        var taxC = Math.Round(subtotalC * rates.TaxRatePercent / 100m, 2);
+        var taxC = Math.Round(subtotalC * rates.EffectiveTaxRatePercent / 100m, 2);
         var serviceChargeC = Math.Round(subtotalC * rates.ServiceChargePercent / 100m, 2);
         var totalC = subtotalC + taxC + serviceChargeC;
         var shareC = Math.Round(totalC / 2, 2);

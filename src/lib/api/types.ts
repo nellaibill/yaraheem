@@ -224,6 +224,13 @@ export interface OrderDto {
   statusHistory: OrderStatusHistoryDto[]
   createdAt: string
   paymentMethod: string | null
+  /** GST included in the total: online menu prices include tax. */
+  taxRatePercent?: number
+  taxAmount?: number
+  gstin?: string | null
+  fssaiLicenseNumber?: string | null
+  sacCode?: string | null
+  compositionScheme?: boolean
 }
 
 export interface CouponDto {
@@ -382,6 +389,9 @@ export interface TableSessionDto {
   fssaiLicenseNumber?: string | null
   cgstAmount?: number
   sgstAmount?: number
+  sacCode?: string | null
+  /** Composition scheme: no tax collected, the bill is a "Bill of Supply". */
+  compositionScheme?: boolean
 }
 
 export interface RestaurantSettingsDto {

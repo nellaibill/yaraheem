@@ -41,7 +41,14 @@ public sealed record OrderDto(
     IReadOnlyList<OrderItemDto> Items,
     IReadOnlyList<OrderStatusHistoryDto> StatusHistory,
     DateTimeOffset CreatedAt,
-    string? PaymentMethod);
+    string? PaymentMethod,
+    decimal TaxRatePercent = 0,
+    decimal TaxAmount = 0,
+    // The restaurant's registration, printed on the invoice. Restaurant GST is within the state: half CGST, half SGST.
+    string? Gstin = null,
+    string? FssaiLicenseNumber = null,
+    string? SacCode = null,
+    bool CompositionScheme = false);
 
 public sealed record CustomerSummaryDto(
     Guid Id,

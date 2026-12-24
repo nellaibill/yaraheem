@@ -35,7 +35,8 @@ public sealed class OrderService(
     IAuditLogService auditLog,
     ISmsSender smsSender,
     IWhatsAppSender whatsAppSender,
-    ILogger<OrderService> logger) : IOrderService
+    ILogger<OrderService> logger,
+    Microsoft.Extensions.Options.IOptions<RestaurantTaxOptions> taxOptions) : IOrderService
 {
     private const int MaxOrderNumberAttempts = 3;
 
@@ -164,6 +165,10 @@ public sealed class OrderService(
                 productIds).ToListAsync(cancellationToken);
 
             await new InventoryService(txInventoryDb).ValidateAndDeductForSaleAsync(productQuantities, reference: $"checkout:{userId}", cancellationToken);
+
+            // The GST inside the amount the customer pays, recorded for the tax invoice and the GST summary.
+            order.TaxRatePercent = taxOptions.Value.EffectiveTaxRatePercent;
+            order.TaxAmount = IncludedTax.Of(order.Total, order.TaxRatePercent);
 
             await SaveWithOrderNumberAsync(txOrdersDb, order, cancellationToken);
 
@@ -502,11 +507,17 @@ public sealed class OrderService(
             .Include(o => o.StatusHistory)
             .AsSplitQuery();
 
-    private static OrderDto ToDto(Order o, string? paymentMethod) => new(
+    private OrderDto ToDto(Order o, string? paymentMethod) => new(
         o.Id, o.OrderNumber, o.UserId, o.Status, o.Subtotal, o.DeliveryFee, o.DiscountAmount, o.CouponCode, o.Total,
         new AddressDto(o.ShippingAddress.FullName, o.ShippingAddress.PhoneNumber, o.ShippingAddress.AddressLine1, o.ShippingAddress.AddressLine2, o.ShippingAddress.City, o.ShippingAddress.State, o.ShippingAddress.PostalCode, o.ShippingAddress.Country),
         o.Items.Select(i => new OrderItemDto(i.Id, i.ProductId, i.ProductVariantId, i.ProductName, i.Quantity, i.UnitPrice, i.LineTotal)).ToList(),
         o.StatusHistory.OrderBy(h => h.ChangedAt).Select(h => new OrderStatusHistoryDto(h.PreviousStatus, h.NewStatus, h.Notes, h.ChangedAt)).ToList(),
         o.CreatedAt,
-        paymentMethod);
+        paymentMethod,
+        o.TaxRatePercent,
+        o.TaxAmount,
+        string.IsNullOrWhiteSpace(taxOptions.Value.Gstin) ? null : taxOptions.Value.Gstin.Trim(),
+        string.IsNullOrWhiteSpace(taxOptions.Value.FssaiLicenseNumber) ? null : taxOptions.Value.FssaiLicenseNumber.Trim(),
+        taxOptions.Value.SacCode,
+        taxOptions.Value.CompositionScheme && o.TaxAmount == 0);
 }

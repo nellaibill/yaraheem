@@ -19,6 +19,8 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.DeliveryFee).HasColumnType("numeric(12,2)").HasDefaultValue(0m);
         builder.Property(o => o.DiscountAmount).HasColumnType("numeric(12,2)").HasDefaultValue(0m);
         builder.Property(o => o.Total).HasColumnType("numeric(12,2)");
+        builder.Property(o => o.TaxRatePercent).HasColumnType("numeric(5,2)").HasDefaultValue(0m);
+        builder.Property(o => o.TaxAmount).HasColumnType("numeric(12,2)").HasDefaultValue(0m);
         builder.Property(o => o.IdempotencyKey).HasMaxLength(100);
         builder.Property(o => o.CouponCode).HasMaxLength(30);
 

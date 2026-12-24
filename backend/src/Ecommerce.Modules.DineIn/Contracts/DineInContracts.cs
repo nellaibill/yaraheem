@@ -94,4 +94,6 @@ public sealed record TableSessionDto(
     string? FssaiLicenseNumber = null,
     // Restaurant GST is charged within the state: half CGST, half SGST.
     decimal CgstAmount = 0,
-    decimal SgstAmount = 0);
+    decimal SgstAmount = 0,
+    string? SacCode = null,
+    bool CompositionScheme = false);

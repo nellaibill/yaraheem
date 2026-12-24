@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { RevenueChart } from '@/features/admin/components/RevenueChart'
+import { SalesGstSummary } from '@/features/admin/components/SalesGstSummary'
 import { TopSellingList } from '@/features/admin/components/TopSellingList'
 import { ORDER_STATUS_META, ORDER_STATUS_SEQUENCE } from '@/features/tracking/lib/backendOrderStatus'
 import {
@@ -87,6 +88,10 @@ export default function AdminReportsPage() {
         <h1 className="font-display text-2xl font-bold">Reports</h1>
         <p className="text-muted-foreground text-sm">{orders.length} orders · {formatCurrency(totalRevenue)} lifetime revenue</p>
       </div>
+
+      <SalesGstSummary />
+
+      <h2 className="font-display -mb-2 text-lg font-semibold">Online orders</h2>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card>

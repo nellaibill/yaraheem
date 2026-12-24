@@ -11,6 +11,9 @@ public class Order : BaseEntity
     public decimal DeliveryFee { get; set; }
     public decimal DiscountAmount { get; set; }
     public decimal Total { get; set; }
+    /// <summary>GST included in <see cref="Total"/> (online prices include tax), fixed when the order is placed.</summary>
+    public decimal TaxRatePercent { get; set; }
+    public decimal TaxAmount { get; set; }
     public string? IdempotencyKey { get; set; }
     public string? CouponCode { get; set; }
 
