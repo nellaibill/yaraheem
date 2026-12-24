@@ -14,7 +14,10 @@ public sealed class RestaurantTaxOptions
     public string? FssaiLicenseNumber { get; set; }
     public string SacCode { get; set; } = "996331";
 
-    public decimal EffectiveTaxRatePercent => CompositionScheme ? 0m : TaxRatePercent;
+    /// <summary>Only a GST-registered restaurant on the regular scheme collects GST; without a GSTIN there is none.</summary>
+    public bool ChargesGst => !CompositionScheme && !string.IsNullOrWhiteSpace(Gstin);
+
+    public decimal EffectiveTaxRatePercent => ChargesGst ? TaxRatePercent : 0m;
 }
 
 /// <summary>

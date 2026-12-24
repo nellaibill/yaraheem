@@ -8,7 +8,10 @@ public sealed class DineInBillingOptions
     public decimal TaxRatePercent { get; set; } = 5m;
     public decimal ServiceChargePercent { get; set; }
 
-    /// <summary>Printed on every bill. Leave empty only if the restaurant is not GST-registered.</summary>
+    /// <summary>
+    /// Printed on every bill. Leave empty only if the restaurant is not GST-registered: it may not collect GST, so its
+    /// bills carry no tax and are titled just "Bill".
+    /// </summary>
     public string? Gstin { get; set; }
 
     /// <summary>FSSAI licence number: food businesses must print it on bills.</summary>
@@ -32,6 +35,9 @@ public sealed class DineInBillingOptions
     /// <summary>Round the bill total to the nearest rupee and show the difference as "Round off".</summary>
     public bool RoundOffTotal { get; set; } = true;
 
-    /// <summary>The rate actually charged: none under the composition scheme.</summary>
-    public decimal EffectiveTaxRatePercent => CompositionScheme ? 0m : TaxRatePercent;
+    /// <summary>Only a GST-registered restaurant on the regular scheme collects GST.</summary>
+    public bool ChargesGst => !CompositionScheme && !string.IsNullOrWhiteSpace(Gstin);
+
+    /// <summary>The rate actually charged: none under the composition scheme or without a GSTIN.</summary>
+    public decimal EffectiveTaxRatePercent => ChargesGst ? TaxRatePercent : 0m;
 }

@@ -24,8 +24,16 @@ public class IncludedTaxTests
     [Fact]
     public void Composition_ChargesNoTax()
     {
-        var options = new RestaurantTaxOptions { TaxRatePercent = 5m, CompositionScheme = true };
+        var options = new RestaurantTaxOptions { TaxRatePercent = 5m, CompositionScheme = true, Gstin = "33AAACR1234A1Z5" };
         Assert.Equal(0m, options.EffectiveTaxRatePercent);
-        Assert.Equal(5m, new RestaurantTaxOptions { TaxRatePercent = 5m }.EffectiveTaxRatePercent);
+        Assert.Equal(5m, new RestaurantTaxOptions { TaxRatePercent = 5m, Gstin = "33AAACR1234A1Z5" }.EffectiveTaxRatePercent);
+    }
+
+    [Fact]
+    public void NoGstin_NotRegistered_ChargesNoTax()
+    {
+        Assert.Equal(0m, new RestaurantTaxOptions { TaxRatePercent = 5m }.EffectiveTaxRatePercent);
+        Assert.Equal(0m, new RestaurantTaxOptions { TaxRatePercent = 5m, Gstin = " " }.EffectiveTaxRatePercent);
+        Assert.False(new RestaurantTaxOptions { TaxRatePercent = 5m }.ChargesGst);
     }
 }

@@ -8,8 +8,8 @@ namespace Ecommerce.Tests;
 
 public class DineInBillCalculatorTests
 {
-    private static DineInBillingOptions Rates(bool inclusive = true, bool roundOff = true, decimal service = 0, bool composition = false) =>
-        new() { TaxRatePercent = 5m, PricesIncludeTax = inclusive, RoundOffTotal = roundOff, ServiceChargePercent = service, CompositionScheme = composition };
+    private static DineInBillingOptions Rates(bool inclusive = true, bool roundOff = true, decimal service = 0, bool composition = false, string? gstin = "33AAACR1234A1Z5") =>
+        new() { TaxRatePercent = 5m, PricesIncludeTax = inclusive, RoundOffTotal = roundOff, ServiceChargePercent = service, CompositionScheme = composition, Gstin = gstin };
 
     [Fact]
     public void PricesIncludeGst_GuestPaysTheMenuPrice_GstIsInsideIt()
@@ -82,6 +82,19 @@ public class DineInBillCalculatorTests
         Assert.Equal(25m, bill.TaxAmount);
         Assert.Equal(50m, bill.ServiceChargeAmount);
         Assert.Equal(575m, bill.Total);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void NoGstin_NotRegistered_ChargesNoGst(string? gstin)
+    {
+        // A restaurant that isn't GST-registered may not collect GST: the guest pays the menu price, with no tax inside it.
+        var inclusive = DineInBillCalculator.Compute(550m, 0m, Rates(gstin: gstin));
+        Assert.Equal((550m, 0m, 550m), (inclusive.TaxableAmount, inclusive.TaxAmount, inclusive.Total));
+        var onTop = DineInBillCalculator.Compute(550m, 0m, Rates(inclusive: false, gstin: gstin));
+        Assert.Equal((0m, 550m), (onTop.TaxAmount, onTop.Total));
     }
 
     [Fact]
