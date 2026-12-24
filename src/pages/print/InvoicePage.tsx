@@ -4,11 +4,12 @@ import { Printer } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PrintHeader } from '@/features/print/components/PrintHeader'
 import { CompositionNote, GstRows, RegistrationLine, WhatsAppBill } from '@/features/print/components/BillExtras'
+import { Dash, PageStyle, PaperPicker, Receipt, ReceiptHeader, RRow } from '@/features/print/components/Receipt'
+import { amt, isThermal, shopOf, shortDateTime, useBillSettings } from '@/features/print/billPrint'
 import { billMessage, billTitle, rupeesAndPaise } from '@/lib/whatsapp'
 import { fetchAdminOrder } from '@/lib/api/adminOrdersApi'
 import { formatCurrency } from '@/lib/utils'
-import { SITE } from '@/lib/constants'
-import type { OrderDto } from '@/lib/api/types'
+import type { BillPaperSize, OrderDto } from '@/lib/api/types'
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   COD: 'Cash on Delivery',
@@ -19,6 +20,9 @@ export default function InvoicePage() {
   const { id } = useParams()
   const [order, setOrder] = useState<OrderDto | null>(null)
   const [loading, setLoading] = useState(true)
+  const { settings, loaded } = useBillSettings()
+  const [paperChoice, setPaperChoice] = useState<BillPaperSize | null>(null)
+  const paper = paperChoice ?? settings.paperSize
 
   useEffect(() => {
     if (!id) return
@@ -38,7 +42,7 @@ export default function InvoicePage() {
     }
   }, [id])
 
-  if (loading) {
+  if (loading || !loaded) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <p className="text-muted-foreground text-sm">Loading...</p>
@@ -61,8 +65,12 @@ export default function InvoicePage() {
   const composition = !!order.compositionScheme
   const tax = order.taxAmount ?? 0
   const cgst = Math.round((tax / 2) * 100) / 100
+  const shop = shopOf(settings)
+  const footer = settings.footerText || `Thank you for ordering from ${shop.name}!`
+  const payment = order.paymentMethod ? (PAYMENT_METHOD_LABELS[order.paymentMethod] ?? order.paymentMethod) : 'Not recorded'
+  const totalQty = order.items.reduce((s, i) => s + i.quantity, 0)
   const message = billMessage({
-    shop: SITE.name,
+    shop: shop.name,
     title: `Order ${order.orderNumber} · ${new Date(order.createdAt).toLocaleDateString('en-IN')}`,
     lines: order.items.map((i) => ({ name: i.productName, quantity: i.quantity, amount: i.lineTotal })),
     extras: [
@@ -70,24 +78,74 @@ export default function InvoicePage() {
       ['Discount', -order.discountAmount],
     ],
     total: order.total,
-    footer: tax > 0 ? `Includes GST ${rupeesAndPaise(tax)}. Thank you for ordering from ${SITE.name}!` : `Thank you for ordering from ${SITE.name}!`,
+    footer: tax > 0 ? `Includes GST ${rupeesAndPaise(tax)}. ${footer}` : footer,
   })
 
-  return (
-    <div className="min-h-screen bg-gray-100 py-10 print:bg-white print:py-0">
-      <div className="no-print mx-auto mb-4 flex max-w-2xl flex-wrap justify-end gap-2">
-        <Button variant="outline" asChild>
-          <Link to="/admin/orders">Back</Link>
-        </Button>
-        <WhatsAppBill phone={address.phoneNumber} message={message} />
-        <Button variant="gold" className="gap-2" onClick={() => window.print()}>
-          <Printer className="size-4" />
-          Print Invoice
-        </Button>
+  if (isThermal(paper)) {
+    const registration = [
+      order.gstin && `GSTIN: ${order.gstin}`,
+      order.fssaiLicenseNumber && `FSSAI Lic. No: ${order.fssaiLicenseNumber}`,
+      order.gstin && !composition && order.sacCode && `SAC: ${order.sacCode}`,
+    ].filter((x): x is string => !!x)
+    const half = (order.taxRatePercent ?? 0) / 2
+    return (
+      <div className="min-h-screen bg-gray-100 py-10 print:min-h-0 print:bg-white print:py-0">
+        <PageStyle paper={paper} />
+        <InvoiceToolbar paper={paper} onPaper={setPaperChoice} phone={address.phoneNumber} message={message} />
+        <Receipt paper={paper}>
+          <ReceiptHeader settings={settings} title={billTitle(order.gstin, composition)} registration={registration} />
+          <Dash />
+          <RRow left={`Invoice: ${order.orderNumber}`} />
+          <RRow left={shortDateTime(order.createdAt)} right={payment} />
+          <Dash />
+          <div>{address.fullName} · +91 {address.phoneNumber}</div>
+          <div>
+            {address.addressLine1}
+            {address.addressLine2 ? `, ${address.addressLine2}` : ''}, {address.city} - {address.postalCode}
+          </div>
+          <Dash />
+          {order.items.map((item) => (
+            <div key={item.id}>
+              <div>{item.productName}</div>
+              <RRow left={`${item.quantity} x ${amt(item.unitPrice)}`} right={amt(item.lineTotal)} />
+            </div>
+          ))}
+          <Dash />
+          <RRow left={`Items ${order.items.length} · Qty ${totalQty}`} />
+          <RRow left="Subtotal" right={amt(order.subtotal)} />
+          <RRow left="Delivery" right={order.deliveryFee === 0 ? 'Free' : amt(order.deliveryFee)} />
+          {order.discountAmount > 0 && (
+            <RRow left={`Discount${order.couponCode ? ` (${order.couponCode})` : ''}`} right={amt(-order.discountAmount)} />
+          )}
+          <Dash />
+          <RRow left="TOTAL" right={`₹ ${amt(order.total)}`} bold big />
+          {tax > 0 && (
+            <>
+              <Dash />
+              <div className="text-center font-semibold">GST summary</div>
+              <RRow left="Taxable value" right={amt(order.total - tax)} />
+              <RRow left={`CGST ${half}%`} right={amt(cgst)} />
+              <RRow left={`SGST ${half}%`} right={amt(tax - cgst)} />
+              {settings.showInclusiveNote && <div className="mt-1 text-center">* Prices include GST</div>}
+            </>
+          )}
+          {composition && order.gstin && (
+            <div className="mt-1 text-center">Composition taxable person, not eligible to collect tax on supplies.</div>
+          )}
+          <Dash />
+          <div className="text-center whitespace-pre-line">{footer}</div>
+        </Receipt>
       </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-100 py-10 print:min-h-0 print:bg-white print:py-0">
+      <PageStyle paper={paper} />
+      <InvoiceToolbar paper={paper} onPaper={setPaperChoice} phone={address.phoneNumber} message={message} />
 
       <div className="print-page mx-auto max-w-2xl bg-white p-10 text-black shadow-lg print:max-w-none print:shadow-none">
-        <PrintHeader subtitle={billTitle(order.gstin, composition)} />
+        <PrintHeader subtitle={billTitle(order.gstin, composition)} settings={settings} copyLabel={settings.copyLabel} />
         <RegistrationLine gstin={order.gstin} fssai={order.fssaiLicenseNumber} sac={composition ? null : order.sacCode} />
 
         <div className="mt-6 flex justify-between text-sm">
@@ -110,8 +168,7 @@ export default function InvoicePage() {
               {new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
             </p>
             <p>
-              <span className="font-semibold">Payment:</span>{' '}
-              {order.paymentMethod ? (PAYMENT_METHOD_LABELS[order.paymentMethod] ?? order.paymentMethod) : 'Not recorded'}
+              <span className="font-semibold">Payment:</span> {payment}
             </p>
           </div>
         </div>
@@ -170,10 +227,36 @@ export default function InvoicePage() {
         <CompositionNote show={composition && !!order.gstin} />
 
         <div className="mt-10 border-t border-dashed border-gray-400 pt-4 text-center text-xs text-gray-500">
-          <p>Thank you for ordering from {SITE.name}!</p>
-          {tax > 0 && <p>Prices include GST.</p>}
+          {tax > 0 && settings.showInclusiveNote && <p>Prices include GST.</p>}
+          <p className="whitespace-pre-line">{footer}</p>
         </div>
       </div>
+    </div>
+  )
+}
+
+function InvoiceToolbar({
+  paper,
+  onPaper,
+  phone,
+  message,
+}: {
+  paper: BillPaperSize
+  onPaper: (paper: BillPaperSize) => void
+  phone: string
+  message: string
+}) {
+  return (
+    <div className="no-print mx-auto mb-4 flex max-w-2xl flex-wrap items-center justify-end gap-2">
+      <Button variant="outline" asChild>
+        <Link to="/admin/orders">Back</Link>
+      </Button>
+      <PaperPicker value={paper} onChange={onPaper} />
+      <WhatsAppBill phone={phone} message={message} />
+      <Button variant="gold" className="gap-2" onClick={() => window.print()}>
+        <Printer className="size-4" />
+        Print Invoice
+      </Button>
     </div>
   )
 }

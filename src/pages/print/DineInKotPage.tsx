@@ -48,7 +48,7 @@ export default function DineInKotPage() {
     )
   }
 
-  const { tableLabel, round } = data
+  const { tableLabel, round, tokenNumber } = data
 
   return (
     <div className="min-h-screen bg-gray-100 py-10 print:bg-white print:py-0">
@@ -73,6 +73,11 @@ export default function DineInKotPage() {
             <p>
               <span className="font-semibold">Round:</span> {round.roundNumber}
             </p>
+            {tokenNumber != null && (
+              <p className="text-lg">
+                <span className="font-semibold">Token:</span> <span className="font-bold">{tokenNumber}</span>
+              </p>
+            )}
           </div>
           <div className="text-right">
             <p>

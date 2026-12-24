@@ -53,7 +53,7 @@ public static class AdminReportEndpoints
 
         var bills = await dineIn.TableSessions.AsNoTracking()
             .Where(s => s.Status == TableSessionStatus.Closed && s.ClosedAt >= start && s.ClosedAt < end)
-            .Select(s => new { s.Id, s.ClosedAt, s.BillNumber, s.Subtotal, s.DiscountAmount, s.TaxAmount, s.ServiceChargeAmount, s.TotalAmount })
+            .Select(s => new { s.Id, s.ClosedAt, s.BillNumber, s.Subtotal, s.DiscountAmount, s.TaxAmount, s.ServiceChargeAmount, s.TotalAmount, s.PricesIncludeTax })
             .ToListAsync(ct);
         var billIds = bills.Select(b => b.Id).ToList();
         var billPayments = await dineIn.DineInPayments.AsNoTracking()
@@ -78,7 +78,8 @@ public static class AdminReportEndpoints
             var b = bills.Where(x => Day(x.ClosedAt!.Value) == d).ToList();
             var o = live.Where(x => Day(x.CreatedAt) == d).ToList();
             if (b.Count == 0 && o.Count == 0) continue;
-            var dineTaxable = b.Sum(x => (x.Subtotal ?? 0) - (x.DiscountAmount ?? 0));
+            // With menu prices that include GST, the GST is inside the subtotal; otherwise it was added on top.
+            var dineTaxable = b.Sum(x => (x.Subtotal ?? 0) - Math.Min(x.DiscountAmount ?? 0, x.Subtotal ?? 0) - (x.PricesIncludeTax == true ? x.TaxAmount ?? 0 : 0));
             var dineTotal = b.Sum(x => x.TotalAmount ?? 0);
             var onlineTotal = o.Sum(x => x.Total);
             var onlineTax = o.Sum(x => x.TaxAmount);

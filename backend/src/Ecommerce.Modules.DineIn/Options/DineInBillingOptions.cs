@@ -23,6 +23,15 @@ public sealed class DineInBillingOptions
     /// </summary>
     public bool CompositionScheme { get; set; }
 
+    /// <summary>
+    /// Menu prices already include GST (the usual Indian menu, and how online orders are priced): the bill shows the
+    /// menu price and works out the GST inside it. When false, GST is added on top of the menu price.
+    /// </summary>
+    public bool PricesIncludeTax { get; set; } = true;
+
+    /// <summary>Round the bill total to the nearest rupee and show the difference as "Round off".</summary>
+    public bool RoundOffTotal { get; set; } = true;
+
     /// <summary>The rate actually charged: none under the composition scheme.</summary>
     public decimal EffectiveTaxRatePercent => CompositionScheme ? 0m : TaxRatePercent;
 }

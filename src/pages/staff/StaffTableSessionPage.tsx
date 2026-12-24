@@ -29,6 +29,7 @@ import { ApiError } from '@/lib/api/client'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { cn, formatCurrency } from '@/lib/utils'
 import type { DineInRoundDto, DineInRoundItemDto, ProductListResponse, TableSessionDto } from '@/lib/api/types'
+import { rupeesAndPaise } from '@/lib/whatsapp'
 
 function errorMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : 'Something went wrong — please try again.'
@@ -327,7 +328,7 @@ export default function StaffTableSessionPage() {
           </Link>
           <h1 className="font-display text-3xl font-bold">{session.tableLabel}</h1>
           <p className="text-muted-foreground mt-1 flex items-center gap-2 text-base">
-            {session.guestCount} guests <Badge variant="secondary">{SESSION_STATUS_LABEL[session.status]}</Badge>
+            {session.guestCount} guests{session.tokenNumber != null && ` · Token ${session.tokenNumber}`} <Badge variant="secondary">{SESSION_STATUS_LABEL[session.status]}</Badge>
           </p>
         </div>
         <p className="font-display text-3xl font-bold">{formatCurrency(session.total)}</p>
@@ -544,13 +545,21 @@ export default function StaffTableSessionPage() {
                 </button>
               )}
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Tax ({session.taxRatePercent}%)</span>
-                <span>{formatCurrency(session.taxAmount)}</span>
+                <span className="text-muted-foreground">
+                  GST ({session.taxRatePercent}%){session.pricesIncludeTax ? ' included' : ''}
+                </span>
+                <span>{rupeesAndPaise(session.taxAmount)}</span>
               </div>
               {session.serviceChargeAmount > 0 && (
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Service Charge ({session.serviceChargePercent}%)</span>
                   <span>{formatCurrency(session.serviceChargeAmount)}</span>
+                </div>
+              )}
+              {!!session.roundOffAmount && (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Round off</span>
+                  <span>{rupeesAndPaise(session.roundOffAmount)}</span>
                 </div>
               )}
               <div className="mt-1 flex justify-between border-t pt-1.5 text-base font-semibold">

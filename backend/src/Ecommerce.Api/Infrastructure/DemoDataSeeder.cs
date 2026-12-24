@@ -2,6 +2,7 @@ using Ecommerce.Modules.Catalog.Domain;
 using Ecommerce.Modules.Catalog.Infrastructure;
 using Ecommerce.Modules.Delivery.Domain;
 using Ecommerce.Modules.Delivery.Infrastructure;
+using Ecommerce.Modules.DineIn.Application;
 using Ecommerce.Modules.DineIn.Domain;
 using Ecommerce.Modules.DineIn.Infrastructure;
 using Ecommerce.Modules.DineIn.Options;
@@ -47,6 +48,7 @@ public static class DemoDataSeeder
         await dineInDb.DiningTables.ExecuteUpdateAsync(s => s.SetProperty(t => t.Status, DiningTableStatus.Available), cancellationToken);
 
         var products = await catalogDb.Products.AsNoTracking()
+            .Include(p => p.Category)
             .Where(p => p.IsPublished && p.IsActive)
             .OrderBy(p => p.Name)
             .ToListAsync(cancellationToken);
@@ -76,7 +78,7 @@ public static class DemoDataSeeder
         var partner2 = partner2User is null ? null : await deliveryDb.DeliveryPartners.FirstOrDefaultAsync(p => p.UserId == partner2User.Id, cancellationToken);
 
         await SeedOrdersAsync(ordersDb, paymentsDb, deliveryDb, customer1.Id, customer2.Id, partner1?.Id, partner2?.Id, products, rates.EffectiveTaxRatePercent, cancellationToken);
-        await SeedDineInAsync(dineInDb, waiter.Id, products, rates, cancellationToken);
+        await SeedDineInAsync(dineInDb, waiter.Id, $"{waiter.FirstName} {waiter.LastName}".Trim(), products, rates, cancellationToken);
     }
 
     private static async Task SeedOrdersAsync(
@@ -177,7 +179,7 @@ public static class DemoDataSeeder
         }
     }
 
-    private static async Task SeedDineInAsync(DineInDbContext dineInDb, Guid waiterUserId, List<Product> products, DineInBillingOptions rates, CancellationToken cancellationToken)
+    private static async Task SeedDineInAsync(DineInDbContext dineInDb, Guid waiterUserId, string waiterName, List<Product> products, DineInBillingOptions rates, CancellationToken cancellationToken)
     {
         var tables = await dineInDb.DiningTables.OrderBy(t => t.Label).Take(3).ToListAsync(cancellationToken);
         if (tables.Count < 3)
@@ -198,6 +200,10 @@ public static class DemoDataSeeder
             GuestCount = 2,
             Status = TableSessionStatus.Closed,
             ClosedAt = now.AddMinutes(-45),
+            TokenNumber = await DineInNumbers.NextTokenAsync(dineInDb, now, cancellationToken),
+            BilledByUserId = waiterUserId,
+            BilledByName = waiterName,
+            BillNumber = await DineInNumbers.NextBillNumberAsync(dineInDb, now, cancellationToken),
         };
         var roundA = new DineInRound
         {
@@ -209,10 +215,8 @@ public static class DemoDataSeeder
         };
         AddRoundItems(roundA, products, 0, 1);
         closedA.Rounds.Add(roundA);
-        var subtotalA = roundA.Items.Sum(i => i.UnitPrice * i.Quantity);
-        var taxA = Math.Round(subtotalA * rates.EffectiveTaxRatePercent / 100m, 2);
-        var serviceChargeA = Math.Round(subtotalA * rates.ServiceChargePercent / 100m, 2);
-        var totalA = subtotalA + taxA + serviceChargeA;
+        var billA = DineInBillCalculator.Compute(roundA.Items.Sum(i => i.UnitPrice * i.Quantity), 0m, rates);
+        var totalA = billA.Total;
         closedA.Payments.Add(new DineInPayment
         {
             TableSessionId = closedA.Id,
@@ -222,10 +226,7 @@ public static class DemoDataSeeder
             Status = DineInPaymentStatus.Paid,
             PaidAt = now.AddMinutes(-46),
         });
-        closedA.Subtotal = subtotalA;
-        closedA.TaxAmount = taxA;
-        closedA.ServiceChargeAmount = serviceChargeA;
-        closedA.TotalAmount = totalA;
+        Freeze(closedA, billA);
         closedA.PaymentMethod = "Cash";
         dineInDb.TableSessions.Add(closedA);
         tables[0].Status = DiningTableStatus.Available;
@@ -238,6 +239,7 @@ public static class DemoDataSeeder
             OpenedByUserId = waiterUserId,
             GuestCount = 3,
             Status = TableSessionStatus.Open,
+            TokenNumber = await DineInNumbers.NextTokenAsync(dineInDb, now, cancellationToken),
         };
         var roundB1 = new DineInRound { TableSessionId = openB.Id, RoundNumber = 1, Status = DineInRoundStatus.Ready, FiredAt = now.AddMinutes(-12) };
         var roundB2 = new DineInRound { TableSessionId = openB.Id, RoundNumber = 2, Status = DineInRoundStatus.Preparing, FiredAt = now.AddMinutes(-7) };
@@ -259,6 +261,10 @@ public static class DemoDataSeeder
             GuestCount = 4,
             Status = TableSessionStatus.Closed,
             ClosedAt = now.AddMinutes(-20),
+            TokenNumber = await DineInNumbers.NextTokenAsync(dineInDb, now, cancellationToken),
+            BilledByUserId = waiterUserId,
+            BilledByName = waiterName,
+            BillNumber = await DineInNumbers.NextBillNumberAsync(dineInDb, now, cancellationToken),
         };
         var roundC = new DineInRound
         {
@@ -270,17 +276,12 @@ public static class DemoDataSeeder
         };
         AddRoundItems(roundC, products, 6, 2);
         closedC.Rounds.Add(roundC);
-        var subtotalC = roundC.Items.Sum(i => i.UnitPrice * i.Quantity);
-        var taxC = Math.Round(subtotalC * rates.EffectiveTaxRatePercent / 100m, 2);
-        var serviceChargeC = Math.Round(subtotalC * rates.ServiceChargePercent / 100m, 2);
-        var totalC = subtotalC + taxC + serviceChargeC;
+        var billC = DineInBillCalculator.Compute(roundC.Items.Sum(i => i.UnitPrice * i.Quantity), 0m, rates);
+        var totalC = billC.Total;
         var shareC = Math.Round(totalC / 2, 2);
         closedC.Payments.Add(new DineInPayment { TableSessionId = closedC.Id, Label = "Split 1", Amount = shareC, Method = "Cash", Status = DineInPaymentStatus.Paid, PaidAt = now.AddMinutes(-21) });
         closedC.Payments.Add(new DineInPayment { TableSessionId = closedC.Id, Label = "Split 2", Amount = totalC - shareC, Method = "UPI", Status = DineInPaymentStatus.Paid, PaidAt = now.AddMinutes(-20) });
-        closedC.Subtotal = subtotalC;
-        closedC.TaxAmount = taxC;
-        closedC.ServiceChargeAmount = serviceChargeC;
-        closedC.TotalAmount = totalC;
+        Freeze(closedC, billC);
         closedC.PaymentMethod = "Cash + UPI";
         dineInDb.TableSessions.Add(closedC);
         tables[2].Status = DiningTableStatus.Available;
@@ -295,6 +296,16 @@ public static class DemoDataSeeder
         await dineInDb.TableSessions.Where(s => s.Id == closedC.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.CreatedAt, openedAtC), cancellationToken);
     }
 
+    private static void Freeze(TableSession session, DineInBillBreakdown bill)
+    {
+        session.Subtotal = bill.Subtotal;
+        session.TaxAmount = bill.TaxAmount;
+        session.ServiceChargeAmount = bill.ServiceChargeAmount;
+        session.RoundOffAmount = bill.RoundOffAmount;
+        session.PricesIncludeTax = bill.PricesIncludeTax;
+        session.TotalAmount = bill.Total;
+    }
+
     private static void AddRoundItems(DineInRound round, List<Product> products, int startIndex, int count)
     {
         for (var i = 0; i < count; i++)
@@ -307,6 +318,7 @@ public static class DemoDataSeeder
                 ProductName = product.Name,
                 Quantity = 1,
                 UnitPrice = product.Price,
+                CategoryName = product.Category?.Name,
             });
         }
     }

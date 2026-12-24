@@ -320,6 +320,8 @@ export interface DineInRoundItemDto {
   lineTotal: number
   isComped: boolean
   compReason: string | null
+  /** Menu category when the item was fired (e.g. "Lunch"); missing on older items. */
+  categoryName?: string | null
 }
 
 export interface DineInRoundDto {
@@ -334,6 +336,8 @@ export interface DineInRoundDto {
 export interface DineInRoundPrintDto {
   tableLabel: string
   round: DineInRoundDto
+  /** Daily running token of the table's tab. */
+  tokenNumber?: number | null
 }
 
 export interface DineInPaymentDto {
@@ -392,6 +396,36 @@ export interface TableSessionDto {
   sacCode?: string | null
   /** Composition scheme: no tax collected, the bill is a "Bill of Supply". */
   compositionScheme?: boolean
+  /** Value before GST, after discount. */
+  taxableAmount?: number
+  roundOffAmount?: number
+  /** Menu prices on this bill included GST (the GST is inside the subtotal, not added on top). */
+  pricesIncludeTax?: boolean
+  /** Daily running token, given when the table was opened. */
+  tokenNumber?: number | null
+  /** Staff member who made the bill. */
+  billedByName?: string | null
+}
+
+export type BillPaperSize = '80mm' | '58mm' | 'A4'
+
+/** How bills print, set in Admin → Settings. */
+export interface BillSettingsDto {
+  shopName: string | null
+  /** Second line under the name, e.g. the name in Tamil. */
+  tagline: string | null
+  address: string | null
+  phone: string | null
+  /** data: URL of the logo picture. */
+  logoDataUrl: string | null
+  paperSize: BillPaperSize
+  showCashier: boolean
+  showToken: boolean
+  groupByCategory: boolean
+  showInclusiveNote: boolean
+  /** e.g. "Customer Copy"; empty prints nothing. */
+  copyLabel: string | null
+  footerText: string | null
 }
 
 export interface RestaurantSettingsDto {

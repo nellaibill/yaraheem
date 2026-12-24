@@ -19,6 +19,8 @@
     <ProjectReference Include="..\Ecommerce.Modules.Orders\Ecommerce.Modules.Orders.csproj" />
     <ProjectReference Include="..\Ecommerce.Modules.Delivery\Ecommerce.Modules.Delivery.csproj" />
     <ProjectReference Include="..\Ecommerce.Modules.Identity\Ecommerce.Modules.Identity.csproj" />
+    <ProjectReference Include="..\Ecommerce.Modules.DineIn\Ecommerce.Modules.DineIn.csproj" />
+    <ProjectReference Include="..\Ecommerce.Modules.Settings\Ecommerce.Modules.Settings.csproj" />
   </ItemGroup>
 
 </Project>

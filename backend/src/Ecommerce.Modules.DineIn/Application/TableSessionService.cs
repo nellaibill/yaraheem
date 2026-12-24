@@ -4,9 +4,11 @@ using Ecommerce.Modules.DineIn.Contracts;
 using Ecommerce.Modules.DineIn.Domain;
 using Ecommerce.Modules.DineIn.Infrastructure;
 using Ecommerce.Modules.DineIn.Options;
+using Ecommerce.Modules.Identity.Infrastructure;
 using Ecommerce.Modules.Inventory.Application;
 using Ecommerce.Modules.Inventory.Contracts;
 using Ecommerce.Modules.Inventory.Domain;
+using Ecommerce.Shared.Kernel;
 using Ecommerce.Shared.Kernel.Exceptions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -18,9 +20,10 @@ public sealed class TableSessionService(
     CatalogDbContext catalogDb,
     IInventoryService inventoryService,
     IAuditLogService auditLog,
-    IOptions<DineInBillingOptions> billingOptions) : ITableSessionService
+    IOptions<DineInBillingOptions> billingOptions,
+    IdentityDbContext identityDb,
+    ICurrentUser currentUser) : ITableSessionService
 {
-    private sealed record BillBreakdown(decimal Subtotal, decimal DiscountAmount, decimal TaxAmount, decimal ServiceChargeAmount, decimal Total);
 
     public async Task<List<DiningTableDto>> GetTablesAsync(CancellationToken cancellationToken)
     {
@@ -95,6 +98,7 @@ public sealed class TableSessionService(
             TableId = tableId,
             OpenedByUserId = waiterUserId,
             GuestCount = request.GuestCount,
+            TokenNumber = await DineInNumbers.NextTokenAsync(db, DateTimeOffset.UtcNow, cancellationToken),
         };
         db.TableSessions.Add(session);
         table.Status = DiningTableStatus.Occupied;
@@ -125,6 +129,7 @@ public sealed class TableSessionService(
 
         var productIds = request.Items.Select(i => i.ProductId).Distinct().ToList();
         var products = await catalogDb.Products.AsNoTracking()
+            .Include(p => p.Category)
             .Where(p => productIds.Contains(p.Id) && p.IsActive)
             .ToDictionaryAsync(p => p.Id, cancellationToken);
 
@@ -147,6 +152,7 @@ public sealed class TableSessionService(
                 ProductName = product.Name,
                 Quantity = item.Quantity,
                 UnitPrice = product.Price,
+                CategoryName = product.Category?.Name,
             });
         }
 
@@ -175,6 +181,7 @@ public sealed class TableSessionService(
         }
 
         session.Status = TableSessionStatus.BillRequested;
+        await StampBillerAsync(session, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await auditLog.LogAsync("TableSession.BillRequested", "TableSession", sessionId.ToString(), null, cancellationToken);
 
@@ -255,13 +262,23 @@ public sealed class TableSessionService(
         // The bill number and the closed bill are saved together, so a failure can't leave a gap in the numbers.
         await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
         var closedAt = DateTimeOffset.UtcNow;
-        session.BillNumber = await NextBillNumberAsync(closedAt, cancellationToken);
+        session.BillNumber = await DineInNumbers.NextBillNumberAsync(db, closedAt, cancellationToken);
         session.Status = TableSessionStatus.Closed;
         session.PaymentMethod = paymentMethodSummary;
         session.Subtotal = breakdown.Subtotal;
+        if (session.DiscountAmount is not null)
+        {
+            session.DiscountAmount = breakdown.DiscountAmount;
+        }
         session.TaxAmount = breakdown.TaxAmount;
         session.ServiceChargeAmount = breakdown.ServiceChargeAmount;
+        session.RoundOffAmount = breakdown.RoundOffAmount;
+        session.PricesIncludeTax = breakdown.PricesIncludeTax;
         session.TotalAmount = breakdown.Total;
+        if (session.BilledByName is null)
+        {
+            await StampBillerAsync(session, cancellationToken);
+        }
         session.ClosedAt = closedAt;
         table.Status = DiningTableStatus.NeedsCleaning;
 
@@ -337,7 +354,7 @@ public sealed class TableSessionService(
         var itemDtos = round.Items.Select(ToItemDto).ToList();
         var roundDto = new DineInRoundDto(round.Id, round.RoundNumber, round.Status, round.FiredAt, itemDtos, itemDtos.Where(i => !i.IsComped).Sum(i => i.LineTotal));
 
-        return new DineInRoundPrintDto(table.Label, roundDto);
+        return new DineInRoundPrintDto(table.Label, roundDto, session.TokenNumber);
     }
 
     private async Task<TableSessionDto> BuildSessionDtoAsync(Guid sessionId, CancellationToken cancellationToken)
@@ -358,9 +375,7 @@ public sealed class TableSessionService(
 
         var paymentDtos = session.Payments.OrderBy(p => p.CreatedAt).Select(ToPaymentDto).ToList();
 
-        var breakdown = session.TotalAmount is null
-            ? ComputeBillBreakdown(session)
-            : new BillBreakdown(session.Subtotal ?? 0m, session.DiscountAmount ?? 0m, session.TaxAmount ?? 0m, session.ServiceChargeAmount ?? 0m, session.TotalAmount.Value);
+        var breakdown = session.TotalAmount is null ? ComputeBillBreakdown(session) : FrozenBreakdown(session);
         var rates = billingOptions.Value;
         var cgst = Math.Round(breakdown.TaxAmount / 2, 2, MidpointRounding.AwayFromZero);
         // A closed bill keeps the tax it was closed with, even if the restaurant later moves to or from composition.
@@ -392,22 +407,45 @@ public sealed class TableSessionService(
             cgst,
             breakdown.TaxAmount - cgst,
             rates.SacCode,
-            rates.CompositionScheme && !taxCharged);
+            rates.CompositionScheme && !taxCharged,
+            breakdown.TaxableAmount,
+            breakdown.RoundOffAmount,
+            breakdown.PricesIncludeTax,
+            session.TokenNumber,
+            session.BilledByName);
     }
 
-    /// <summary>DI/2627/00001: the next number in the financial year (April to March, India time) of the closing date.</summary>
-    private async Task<string> NextBillNumberAsync(DateTimeOffset closedAt, CancellationToken cancellationToken)
+    // A closed bill, exactly as it was charged. Bills closed before the "prices include GST" setting existed added tax on top.
+    private static DineInBillBreakdown FrozenBreakdown(TableSession s)
     {
-        var india = closedAt.ToOffset(TimeSpan.FromHours(5.5));
-        var startYear = india.Month >= 4 ? india.Year : india.Year - 1;
-        var fy = $"{startYear % 100:D2}{(startYear + 1) % 100:D2}";
-        // Row-locking upsert: two tills closing bills at once get consecutive numbers, never the same one.
-        var next = await db.Database.SqlQuery<int>($"""
-            INSERT INTO dinein.bill_sequences (financial_year, last_number) VALUES ({fy}, 1)
-            ON CONFLICT (financial_year) DO UPDATE SET last_number = bill_sequences.last_number + 1
-            RETURNING last_number AS "Value"
-            """).ToListAsync(cancellationToken);
-        return $"DI/{fy}/{next[0]:D5}";
+        var subtotal = s.Subtotal ?? 0m;
+        var discount = Math.Min(s.DiscountAmount ?? 0m, subtotal);
+        var tax = s.TaxAmount ?? 0m;
+        var inclusive = s.PricesIncludeTax ?? false;
+        var taxable = subtotal - discount - (inclusive ? tax : 0m);
+        return new DineInBillBreakdown(subtotal, discount, taxable, tax, s.ServiceChargeAmount ?? 0m, s.RoundOffAmount ?? 0m, s.TotalAmount ?? 0m, inclusive);
+    }
+
+    // The staff member making the bill, by name as it should print ("Priya K"), falling back to the e-mail's first part.
+    private async Task StampBillerAsync(TableSession session, CancellationToken cancellationToken)
+    {
+        if (currentUser.UserId is not { } userId)
+        {
+            return;
+        }
+
+        var user = await identityDb.Users.AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => new { u.FirstName, u.LastName, u.Email })
+            .FirstOrDefaultAsync(cancellationToken);
+        var name = user is null ? currentUser.Email?.Split('@')[0] : $"{user.FirstName} {user.LastName}".Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            name = user?.Email.Split('@')[0];
+        }
+
+        session.BilledByUserId = userId;
+        session.BilledByName = name is { Length: > 100 } ? name[..100] : name;
     }
 
     public async Task<TableSessionDto> CancelRoundAsync(Guid sessionId, Guid roundId, CancellationToken cancellationToken)
@@ -507,26 +545,18 @@ public sealed class TableSessionService(
         return result;
     }
 
-    private BillBreakdown ComputeBillBreakdown(TableSession session)
+    private DineInBillBreakdown ComputeBillBreakdown(TableSession session)
     {
         var subtotal = session.Rounds.Where(r => r.Status != DineInRoundStatus.Cancelled)
             .SelectMany(r => r.Items)
             .Where(i => !i.IsComped)
             .Sum(i => i.UnitPrice * i.Quantity);
 
-        // Clamped so a discount that was applied against a larger subtotal (e.g. before a round
-        // was later cancelled) can never push the bill negative.
-        var discountAmount = Math.Min(session.DiscountAmount ?? 0m, subtotal);
-        var discountedSubtotal = subtotal - discountAmount;
-
-        var rates = billingOptions.Value;
-        var taxAmount = Math.Round(discountedSubtotal * rates.EffectiveTaxRatePercent / 100m, 2);
-        var serviceChargeAmount = Math.Round(discountedSubtotal * rates.ServiceChargePercent / 100m, 2);
-        return new BillBreakdown(subtotal, discountAmount, taxAmount, serviceChargeAmount, discountedSubtotal + taxAmount + serviceChargeAmount);
+        return DineInBillCalculator.Compute(subtotal, session.DiscountAmount ?? 0m, billingOptions.Value);
     }
 
     private static DineInRoundItemDto ToItemDto(DineInRoundItem i) =>
-        new(i.Id, i.ProductId, i.ProductName, i.Quantity, i.UnitPrice, i.UnitPrice * i.Quantity, i.IsComped, i.CompReason);
+        new(i.Id, i.ProductId, i.ProductName, i.Quantity, i.UnitPrice, i.UnitPrice * i.Quantity, i.IsComped, i.CompReason, i.CategoryName);
 
     public async Task<List<KitchenRoundDto>> GetKitchenQueueAsync(CancellationToken cancellationToken)
     {

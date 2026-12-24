@@ -170,6 +170,11 @@ namespace Ecommerce.Database.Migrations.Migrations.DineIn
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("CategoryName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("category_name");
+
                     b.Property<string>("CompReason")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
@@ -225,6 +230,22 @@ namespace Ecommerce.Database.Migrations.Migrations.DineIn
                         .HasDatabaseName("ix_dine_in_round_items_dine_in_round_id");
 
                     b.ToTable("dine_in_round_items", "dinein");
+                });
+
+            modelBuilder.Entity("Ecommerce.Modules.DineIn.Domain.DineInTokenSequence", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<int>("LastNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("last_number");
+
+                    b.HasKey("Day")
+                        .HasName("pk_token_sequences");
+
+                    b.ToTable("token_sequences", "dinein");
                 });
 
             modelBuilder.Entity("Ecommerce.Modules.DineIn.Domain.DiningTable", b =>
@@ -286,6 +307,15 @@ namespace Ecommerce.Database.Migrations.Migrations.DineIn
                         .HasColumnType("character varying(16)")
                         .HasColumnName("bill_number");
 
+                    b.Property<string>("BilledByName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("billed_by_name");
+
+                    b.Property<Guid?>("BilledByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("billed_by_user_id");
+
                     b.Property<DateTimeOffset?>("ClosedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("closed_at");
@@ -325,6 +355,15 @@ namespace Ecommerce.Database.Migrations.Migrations.DineIn
                         .HasColumnType("character varying(20)")
                         .HasColumnName("payment_method");
 
+                    b.Property<bool?>("PricesIncludeTax")
+                        .HasColumnType("boolean")
+                        .HasColumnName("prices_include_tax");
+
+                    b.Property<decimal?>("RoundOffAmount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("round_off_amount");
+
                     b.Property<decimal?>("ServiceChargeAmount")
                         .HasPrecision(10, 2)
                         .HasColumnType("numeric(10,2)")
@@ -347,6 +386,10 @@ namespace Ecommerce.Database.Migrations.Migrations.DineIn
                         .HasPrecision(10, 2)
                         .HasColumnType("numeric(10,2)")
                         .HasColumnName("tax_amount");
+
+                    b.Property<int?>("TokenNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("token_number");
 
                     b.Property<decimal?>("TotalAmount")
                         .HasPrecision(10, 2)

@@ -25,6 +25,15 @@ public sealed class DineInBillSequenceConfiguration : IEntityTypeConfiguration<D
     }
 }
 
+public sealed class DineInTokenSequenceConfiguration : IEntityTypeConfiguration<DineInTokenSequence>
+{
+    public void Configure(EntityTypeBuilder<DineInTokenSequence> builder)
+    {
+        builder.ToTable("token_sequences");
+        builder.HasKey(e => e.Day);
+    }
+}
+
 public sealed class TableSessionConfiguration : IEntityTypeConfiguration<TableSession>
 {
     public void Configure(EntityTypeBuilder<TableSession> builder)
@@ -36,6 +45,8 @@ public sealed class TableSessionConfiguration : IEntityTypeConfiguration<TableSe
         builder.Property(e => e.TaxAmount).HasPrecision(10, 2);
         builder.Property(e => e.ServiceChargeAmount).HasPrecision(10, 2);
         builder.Property(e => e.TotalAmount).HasPrecision(10, 2);
+        builder.Property(e => e.RoundOffAmount).HasPrecision(10, 2);
+        builder.Property(e => e.BilledByName).HasMaxLength(100);
         builder.Property(e => e.DiscountAmount).HasPrecision(10, 2);
         builder.Property(e => e.DiscountReason).HasMaxLength(200);
         builder.Property(e => e.BillNumber).HasMaxLength(16);
@@ -71,6 +82,7 @@ public sealed class DineInRoundItemConfiguration : IEntityTypeConfiguration<Dine
         builder.Property(e => e.ProductName).IsRequired().HasMaxLength(200);
         builder.Property(e => e.UnitPrice).HasPrecision(10, 2);
         builder.Property(e => e.CompReason).HasMaxLength(200);
+        builder.Property(e => e.CategoryName).HasMaxLength(100);
         builder.HasIndex(e => e.DineInRoundId);
     }
 }

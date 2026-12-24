@@ -28,7 +28,8 @@ public sealed record DineInRoundItemDto(
     decimal UnitPrice,
     decimal LineTotal,
     bool IsComped,
-    string? CompReason);
+    string? CompReason,
+    string? CategoryName = null);
 
 public sealed record CompRoundItemRequest(string Reason);
 
@@ -42,7 +43,7 @@ public sealed record DineInRoundDto(
     List<DineInRoundItemDto> Items,
     decimal RoundTotal);
 
-public sealed record DineInRoundPrintDto(string TableLabel, DineInRoundDto Round);
+public sealed record DineInRoundPrintDto(string TableLabel, DineInRoundDto Round, int? TokenNumber = null);
 
 public sealed record DineInPaymentDto(
     Guid Id,
@@ -96,4 +97,10 @@ public sealed record TableSessionDto(
     decimal CgstAmount = 0,
     decimal SgstAmount = 0,
     string? SacCode = null,
-    bool CompositionScheme = false);
+    bool CompositionScheme = false,
+    // Value before GST (after discount); with prices that include GST it is less than the subtotal.
+    decimal TaxableAmount = 0,
+    decimal RoundOffAmount = 0,
+    bool PricesIncludeTax = false,
+    int? TokenNumber = null,
+    string? BilledByName = null);

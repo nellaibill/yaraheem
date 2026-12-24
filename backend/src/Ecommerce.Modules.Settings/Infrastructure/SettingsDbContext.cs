@@ -10,6 +10,7 @@ public class SettingsDbContext(DbContextOptions<SettingsDbContext> options) : Au
 
     public DbSet<IntegrationSetting> IntegrationSettings => Set<IntegrationSetting>();
     public DbSet<RestaurantSettings> RestaurantSettings => Set<RestaurantSettings>();
+    public DbSet<BillSettings> BillSettings => Set<BillSettings>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

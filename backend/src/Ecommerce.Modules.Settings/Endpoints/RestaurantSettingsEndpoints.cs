@@ -52,6 +52,34 @@ public static class RestaurantSettingsEndpoints
         .RequireAuthorization("AdminOnly")
         .WithSummary("Update the storefront-wide operational settings. Takes effect immediately for every visitor.");
 
+        // Public like the storefront settings: shop name, address and logo are printed on every bill, including the
+        // customer's own invoice page.
+        app.MapGet("/api/settings/bill", async (IBillSettingsService service, CancellationToken cancellationToken) =>
+            Results.Ok(ApiResponse<BillSettingsDto>.SuccessResponse(await service.GetAsync(cancellationToken))))
+            .WithTags("Settings")
+            .WithSummary("How bills print: shop details, logo, paper size and what to show.");
+
+        app.MapPut("/api/admin/settings/bill", async (
+            UpdateBillSettingsRequest request,
+            IBillSettingsService service,
+            IAuditLogService auditLog,
+            ICurrentUser currentUser,
+            CancellationToken cancellationToken) =>
+        {
+            var errors = service.Validate(request);
+            if (errors.Count > 0)
+            {
+                return Results.BadRequest(new ApiResponse<object?>(false, string.Join(" ", errors), null));
+            }
+
+            var result = await service.UpdateAsync(request, currentUser.UserId, currentUser.Email, cancellationToken);
+            await auditLog.LogAsync("BillSettings.Updated", "BillSettings", "singleton", null, cancellationToken);
+            return Results.Ok(ApiResponse<BillSettingsDto>.SuccessResponse(result, "Bill settings saved."));
+        })
+        .WithTags("Settings")
+        .RequireAuthorization("AdminOnly")
+        .WithSummary("Change how bills print. Applies to the next bill printed.");
+
         return app;
     }
 }

@@ -7,6 +7,7 @@ import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog'
+import { BillSettingsCard } from '@/features/admin/components/BillSettingsCard'
 import { fetchRestaurantSettings, updateRestaurantSettings } from '@/lib/api/restaurantSettingsApi'
 import { resetDemoData } from '@/lib/api/adminDemoApi'
 import { ApiError } from '@/lib/api/client'
@@ -187,6 +188,8 @@ export default function AdminSettingsPage() {
       <Button variant="gold" className="w-fit" disabled={saving} onClick={handleSave}>
         {saving ? 'Saving...' : 'Save Changes'}
       </Button>
+
+      <BillSettingsCard />
 
       {/* Only demo and development installs have the reset endpoint: a restaurant's own server must never wipe its sales. */}
       {SHOW_DEMO_RESET && (
