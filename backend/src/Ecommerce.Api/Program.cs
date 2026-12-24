@@ -145,6 +145,10 @@ try
 
     var app = builder.Build();
 
+    // Demo customers, staff logins (all with a known password), sample orders and the "reset demo data" endpoint exist
+    // only on development and demo installs. A restaurant's own server never has them unless Demo:SeedData is set.
+    var demoData = app.Configuration.GetValue("Demo:SeedData", app.Environment.IsDevelopment());
+
     app.UseExceptionHandler();
     app.UseSerilogRequestLogging();
 
@@ -188,7 +192,10 @@ try
     app.MapDineInKitchenEndpoints();
     app.MapDineInPaymentEndpoints();
     app.MapAdminDiningTableEndpoints();
-    app.MapDemoDataEndpoints();
+    if (demoData)
+    {
+        app.MapDemoDataEndpoints();
+    }
 
     app.MapHealthChecks("/health");
 
@@ -213,31 +220,39 @@ try
             services.GetRequiredService<IdentityDbContext>(),
             services.GetRequiredService<IPasswordHasher>(),
             services.GetRequiredService<IOptions<AdminSeedOptions>>(),
-            app.Logger);
+            app.Logger,
+            demoData);
 
         await CatalogSeeder.SeedAsync(
             services.GetRequiredService<CatalogDbContext>(),
             services.GetRequiredService<InventoryDbContext>());
 
-        await OrdersSeeder.SeedAsync(
-            services.GetRequiredService<OrdersDbContext>(),
-            services.GetRequiredService<IdentityDbContext>(),
-            services.GetRequiredService<CatalogDbContext>(),
-            services.GetRequiredService<PaymentsDbContext>());
+        if (demoData)
+        {
+            await OrdersSeeder.SeedAsync(
+                services.GetRequiredService<OrdersDbContext>(),
+                services.GetRequiredService<IdentityDbContext>(),
+                services.GetRequiredService<CatalogDbContext>(),
+                services.GetRequiredService<PaymentsDbContext>());
+        }
 
         await CouponsSeeder.SeedAsync(services.GetRequiredService<CouponsDbContext>());
 
-        await DeliverySeeder.SeedAsync(
-            services.GetRequiredService<IdentityDbContext>(),
-            services.GetRequiredService<DeliveryDbContext>(),
-            services.GetRequiredService<IPasswordHasher>(),
-            app.Logger);
+        if (demoData)
+        {
+            await DeliverySeeder.SeedAsync(
+                services.GetRequiredService<IdentityDbContext>(),
+                services.GetRequiredService<DeliveryDbContext>(),
+                services.GetRequiredService<IPasswordHasher>(),
+                app.Logger);
+        }
 
         await DineInSeeder.SeedAsync(
             services.GetRequiredService<IdentityDbContext>(),
             services.GetRequiredService<DineInDbContext>(),
             services.GetRequiredService<IPasswordHasher>(),
-            app.Logger);
+            app.Logger,
+            demoData);
 
         if (app.Environment.IsDevelopment())
         {

@@ -23,6 +23,23 @@ namespace Ecommerce.Database.Migrations.Migrations.DineIn
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Ecommerce.Modules.DineIn.Domain.DineInBillSequence", b =>
+                {
+                    b.Property<string>("FinancialYear")
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)")
+                        .HasColumnName("financial_year");
+
+                    b.Property<int>("LastNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("last_number");
+
+                    b.HasKey("FinancialYear")
+                        .HasName("pk_bill_sequences");
+
+                    b.ToTable("bill_sequences", "dinein");
+                });
+
             modelBuilder.Entity("Ecommerce.Modules.DineIn.Domain.DineInPayment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -264,6 +281,11 @@ namespace Ecommerce.Database.Migrations.Migrations.DineIn
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("BillNumber")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("bill_number");
+
                     b.Property<DateTimeOffset?>("ClosedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("closed_at");
@@ -337,6 +359,10 @@ namespace Ecommerce.Database.Migrations.Migrations.DineIn
 
                     b.HasKey("Id")
                         .HasName("pk_table_sessions");
+
+                    b.HasIndex("BillNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_table_sessions_bill_number");
 
                     b.HasIndex("Status")
                         .HasDatabaseName("ix_table_sessions_status");

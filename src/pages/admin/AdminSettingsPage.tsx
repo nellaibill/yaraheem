@@ -14,6 +14,9 @@ import { DEFAULT_RESTAURANT_SETTINGS, MENU_SECTION_LABELS } from '@/lib/constant
 import type { RestaurantSettingsDto } from '@/lib/api/types'
 import type { MenuSectionKey } from '@/types'
 
+const SHOW_DEMO_RESET =
+  import.meta.env.DEV || import.meta.env.VITE_DEMO_MODE === 'true' || import.meta.env.VITE_DEMO_RESET === 'true'
+
 const SECTION_OPTIONS = Object.keys(MENU_SECTION_LABELS) as MenuSectionKey[]
 
 function errorMessage(error: unknown): string {
@@ -185,6 +188,8 @@ export default function AdminSettingsPage() {
         {saving ? 'Saving...' : 'Save Changes'}
       </Button>
 
+      {/* Only demo and development installs have the reset endpoint: a restaurant's own server must never wipe its sales. */}
+      {SHOW_DEMO_RESET && (
       <Card>
         <CardContent className="flex items-center justify-between gap-4 p-5">
           <div>
@@ -199,6 +204,7 @@ export default function AdminSettingsPage() {
           </Button>
         </CardContent>
       </Card>
+      )}
 
       <Dialog open={confirmingReset} onOpenChange={(open) => !resetting && setConfirmingReset(open)}>
         <DialogContent>

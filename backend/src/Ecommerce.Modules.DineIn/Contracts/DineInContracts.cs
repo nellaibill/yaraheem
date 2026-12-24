@@ -88,4 +88,10 @@ public sealed record TableSessionDto(
     decimal TaxAmount,
     decimal ServiceChargePercent,
     decimal ServiceChargeAmount,
-    decimal Total);
+    decimal Total,
+    string? BillNumber = null,
+    string? Gstin = null,
+    string? FssaiLicenseNumber = null,
+    // Restaurant GST is charged within the state: half CGST, half SGST.
+    decimal CgstAmount = 0,
+    decimal SgstAmount = 0);

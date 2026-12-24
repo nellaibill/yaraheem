@@ -15,6 +15,16 @@ public sealed class DiningTableConfiguration : IEntityTypeConfiguration<DiningTa
     }
 }
 
+public sealed class DineInBillSequenceConfiguration : IEntityTypeConfiguration<DineInBillSequence>
+{
+    public void Configure(EntityTypeBuilder<DineInBillSequence> builder)
+    {
+        builder.ToTable("bill_sequences");
+        builder.HasKey(e => e.FinancialYear);
+        builder.Property(e => e.FinancialYear).HasMaxLength(4);
+    }
+}
+
 public sealed class TableSessionConfiguration : IEntityTypeConfiguration<TableSession>
 {
     public void Configure(EntityTypeBuilder<TableSession> builder)
@@ -28,6 +38,9 @@ public sealed class TableSessionConfiguration : IEntityTypeConfiguration<TableSe
         builder.Property(e => e.TotalAmount).HasPrecision(10, 2);
         builder.Property(e => e.DiscountAmount).HasPrecision(10, 2);
         builder.Property(e => e.DiscountReason).HasMaxLength(200);
+        builder.Property(e => e.BillNumber).HasMaxLength(16);
+        // GST: a bill number is used once only (open bills have none).
+        builder.HasIndex(e => e.BillNumber).IsUnique();
 
         builder.HasOne<DiningTable>().WithMany().HasForeignKey(e => e.TableId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(e => e.Rounds).WithOne().HasForeignKey(r => r.TableSessionId).OnDelete(DeleteBehavior.Cascade);

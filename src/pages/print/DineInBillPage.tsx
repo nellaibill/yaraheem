@@ -66,7 +66,14 @@ export default function DineInBillPage() {
       </div>
 
       <div className="print-page mx-auto max-w-xl bg-white p-8 text-black shadow-lg print:max-w-none print:shadow-none">
-        <PrintHeader subtitle="Bill" />
+        <PrintHeader subtitle={session.gstin ? 'Tax Invoice' : 'Bill'} />
+        {(session.gstin || session.fssaiLicenseNumber) && (
+          <p className="mt-2 text-xs text-gray-700">
+            {session.gstin && <span>GSTIN: {session.gstin}</span>}
+            {session.gstin && session.fssaiLicenseNumber && ' · '}
+            {session.fssaiLicenseNumber && <span>FSSAI Lic. No: {session.fssaiLicenseNumber}</span>}
+          </p>
+        )}
 
         <div className="mt-4 flex justify-between text-sm">
           <div>
@@ -78,6 +85,11 @@ export default function DineInBillPage() {
             </p>
           </div>
           <div className="text-right">
+            {session.billNumber && (
+              <p>
+                <span className="font-semibold">Bill No:</span> {session.billNumber}
+              </p>
+            )}
             <p>
               <span className="font-semibold">Date:</span> {new Date(session.openedAt).toLocaleDateString('en-IN')}
             </p>
@@ -125,10 +137,23 @@ export default function DineInBillPage() {
               <span>-{formatCurrency(session.discountAmount)}</span>
             </div>
           )}
-          <div className="flex justify-between">
-            <span className="text-gray-600">Tax ({session.taxRatePercent}%)</span>
-            <span>{formatCurrency(session.taxAmount)}</span>
-          </div>
+          {session.gstin && session.cgstAmount !== undefined ? (
+            <>
+              <div className="flex justify-between">
+                <span className="text-gray-600">CGST ({session.taxRatePercent / 2}%)</span>
+                <span>{formatCurrency(session.cgstAmount)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">SGST ({session.taxRatePercent / 2}%)</span>
+                <span>{formatCurrency(session.sgstAmount ?? 0)}</span>
+              </div>
+            </>
+          ) : (
+            <div className="flex justify-between">
+              <span className="text-gray-600">Tax ({session.taxRatePercent}%)</span>
+              <span>{formatCurrency(session.taxAmount)}</span>
+            </div>
+          )}
           {session.serviceChargeAmount > 0 && (
             <div className="flex justify-between">
               <span className="text-gray-600">Service Charge ({session.serviceChargePercent}%)</span>

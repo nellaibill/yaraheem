@@ -9,7 +9,7 @@ namespace Ecommerce.Modules.Identity.Infrastructure;
 
 public static class IdentitySeeder
 {
-    public static async Task SeedAsync(IdentityDbContext db, IPasswordHasher passwordHasher, IOptions<AdminSeedOptions> adminSeedOptions, ILogger logger, CancellationToken cancellationToken = default)
+    public static async Task SeedAsync(IdentityDbContext db, IPasswordHasher passwordHasher, IOptions<AdminSeedOptions> adminSeedOptions, ILogger logger, bool demoData = false, CancellationToken cancellationToken = default)
     {
         var roles = new[] { Role.WellKnown.Admin, Role.WellKnown.Customer, Role.WellKnown.DeliveryPartner, Role.WellKnown.Waiter, Role.WellKnown.Kitchen };
         foreach (var roleName in roles)
@@ -51,6 +51,12 @@ public static class IdentitySeeder
                 db.Users.Add(admin);
                 await db.SaveChangesAsync(cancellationToken);
             }
+        }
+
+        // Demo customers share a known password: only on development and demo installs.
+        if (!demoData)
+        {
+            return;
         }
 
         var customerRole = await db.Roles.FirstAsync(r => r.NormalizedName == Role.WellKnown.Customer.ToUpperInvariant(), cancellationToken);

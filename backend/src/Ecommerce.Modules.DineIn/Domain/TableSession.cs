@@ -25,6 +25,10 @@ public class TableSession : BaseEntity
     public decimal? TotalAmount { get; set; }
     public DateTimeOffset? ClosedAt { get; set; }
 
+    // GST bill number (CGST Rules, rule 46: unique, consecutive within a financial year, at most 16 characters),
+    // e.g. DI/2627/00001. Given when the bill is closed, from DineInBillSequence, in the same transaction.
+    public string? BillNumber { get; set; }
+
     // Manual, staff-applied discount on the whole bill (e.g. a VIP discount) — separate from
     // per-item comps below. Applied before tax/service charge. Stays in place until removed or
     // the session closes, at which point it's naturally frozen since nothing else can edit it.
@@ -33,4 +37,11 @@ public class TableSession : BaseEntity
 
     public ICollection<DineInRound> Rounds { get; set; } = [];
     public ICollection<DineInPayment> Payments { get; set; } = [];
+}
+
+/// <summary>The last dine-in bill number used in each financial year ("2627" = April 2026 to March 2027).</summary>
+public class DineInBillSequence
+{
+    public required string FinancialYear { get; set; }
+    public int LastNumber { get; set; }
 }

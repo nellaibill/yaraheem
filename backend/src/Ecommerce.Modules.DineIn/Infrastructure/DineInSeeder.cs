@@ -9,14 +9,19 @@ namespace Ecommerce.Modules.DineIn.Infrastructure;
 
 public static class DineInSeeder
 {
-    public static async Task SeedAsync(IdentityDbContext identityDb, DineInDbContext dineInDb, IPasswordHasher passwordHasher, ILogger logger, CancellationToken cancellationToken = default)
+    public static async Task SeedAsync(IdentityDbContext identityDb, DineInDbContext dineInDb, IPasswordHasher passwordHasher, ILogger logger, bool demoData = false, CancellationToken cancellationToken = default)
     {
-        await SeedDemoUserAsync(identityDb, passwordHasher, logger, [Role.WellKnown.Waiter], "waiter1@ecommerce.local", "Demo", "Waiter", cancellationToken);
-        await SeedDemoUserAsync(identityDb, passwordHasher, logger, [Role.WellKnown.Kitchen], "kitchen1@ecommerce.local", "Demo", "Kitchen", cancellationToken);
-        // Combined account for smaller operations where one person runs both the floor and the
-        // kitchen — the Tables/Kitchen tab switcher in StaffLayout already supports any account
-        // holding both roles (it was built for Admin), so this only needs the role assignment.
-        await SeedDemoUserAsync(identityDb, passwordHasher, logger, [Role.WellKnown.Waiter, Role.WellKnown.Kitchen], "supervisor1@ecommerce.local", "Demo", "Supervisor", cancellationToken);
+        // Demo staff logins share a known password: only on development and demo installs. A real restaurant adds its
+        // own waiters and kitchen staff from the admin panel.
+        if (demoData)
+        {
+            await SeedDemoUserAsync(identityDb, passwordHasher, logger, [Role.WellKnown.Waiter], "waiter1@ecommerce.local", "Demo", "Waiter", cancellationToken);
+            await SeedDemoUserAsync(identityDb, passwordHasher, logger, [Role.WellKnown.Kitchen], "kitchen1@ecommerce.local", "Demo", "Kitchen", cancellationToken);
+            // Combined account for smaller operations where one person runs both the floor and the
+            // kitchen — the Tables/Kitchen tab switcher in StaffLayout already supports any account
+            // holding both roles (it was built for Admin), so this only needs the role assignment.
+            await SeedDemoUserAsync(identityDb, passwordHasher, logger, [Role.WellKnown.Waiter, Role.WellKnown.Kitchen], "supervisor1@ecommerce.local", "Demo", "Supervisor", cancellationToken);
+        }
 
         if (!await dineInDb.DiningTables.AnyAsync(cancellationToken))
         {

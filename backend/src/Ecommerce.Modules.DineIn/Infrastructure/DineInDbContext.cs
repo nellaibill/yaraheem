@@ -13,6 +13,7 @@ public class DineInDbContext(DbContextOptions<DineInDbContext> options) : Audita
     public DbSet<DineInRound> DineInRounds => Set<DineInRound>();
     public DbSet<DineInRoundItem> DineInRoundItems => Set<DineInRoundItem>();
     public DbSet<DineInPayment> DineInPayments => Set<DineInPayment>();
+    public DbSet<DineInBillSequence> DineInBillSequences => Set<DineInBillSequence>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

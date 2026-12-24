@@ -252,17 +252,22 @@ public sealed class TableSessionService(
         var table = await db.DiningTables.FirstAsync(t => t.Id == session.TableId, cancellationToken);
         var paymentMethodSummary = string.Join(" + ", session.Payments.Where(p => p.Status == DineInPaymentStatus.Paid).Select(p => p.Method).Distinct());
 
+        // The bill number and the closed bill are saved together, so a failure can't leave a gap in the numbers.
+        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+        var closedAt = DateTimeOffset.UtcNow;
+        session.BillNumber = await NextBillNumberAsync(closedAt, cancellationToken);
         session.Status = TableSessionStatus.Closed;
         session.PaymentMethod = paymentMethodSummary;
         session.Subtotal = breakdown.Subtotal;
         session.TaxAmount = breakdown.TaxAmount;
         session.ServiceChargeAmount = breakdown.ServiceChargeAmount;
         session.TotalAmount = breakdown.Total;
-        session.ClosedAt = DateTimeOffset.UtcNow;
+        session.ClosedAt = closedAt;
         table.Status = DiningTableStatus.NeedsCleaning;
 
         await db.SaveChangesAsync(cancellationToken);
-        await auditLog.LogAsync("TableSession.Closed", "TableSession", sessionId.ToString(), $"{paymentMethodSummary}, total {session.TotalAmount:C}", cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+        await auditLog.LogAsync("TableSession.Closed", "TableSession", sessionId.ToString(), $"Bill {session.BillNumber}, {paymentMethodSummary}, total {session.TotalAmount:C}", cancellationToken);
 
         return await BuildSessionDtoAsync(sessionId, cancellationToken);
     }
@@ -357,6 +362,7 @@ public sealed class TableSessionService(
             ? ComputeBillBreakdown(session)
             : new BillBreakdown(session.Subtotal ?? 0m, session.DiscountAmount ?? 0m, session.TaxAmount ?? 0m, session.ServiceChargeAmount ?? 0m, session.TotalAmount.Value);
         var rates = billingOptions.Value;
+        var cgst = Math.Round(breakdown.TaxAmount / 2, 2, MidpointRounding.AwayFromZero);
 
         return new TableSessionDto(
             session.Id,
@@ -377,7 +383,27 @@ public sealed class TableSessionService(
             breakdown.TaxAmount,
             rates.ServiceChargePercent,
             breakdown.ServiceChargeAmount,
-            breakdown.Total);
+            breakdown.Total,
+            session.BillNumber,
+            rates.Gstin,
+            rates.FssaiLicenseNumber,
+            cgst,
+            breakdown.TaxAmount - cgst);
+    }
+
+    /// <summary>DI/2627/00001: the next number in the financial year (April to March, India time) of the closing date.</summary>
+    private async Task<string> NextBillNumberAsync(DateTimeOffset closedAt, CancellationToken cancellationToken)
+    {
+        var india = closedAt.ToOffset(TimeSpan.FromHours(5.5));
+        var startYear = india.Month >= 4 ? india.Year : india.Year - 1;
+        var fy = $"{startYear % 100:D2}{(startYear + 1) % 100:D2}";
+        // Row-locking upsert: two tills closing bills at once get consecutive numbers, never the same one.
+        var next = await db.Database.SqlQuery<int>($"""
+            INSERT INTO dinein.bill_sequences (financial_year, last_number) VALUES ({fy}, 1)
+            ON CONFLICT (financial_year) DO UPDATE SET last_number = bill_sequences.last_number + 1
+            RETURNING last_number AS "Value"
+            """).ToListAsync(cancellationToken);
+        return $"DI/{fy}/{next[0]:D5}";
     }
 
     public async Task<TableSessionDto> CancelRoundAsync(Guid sessionId, Guid roundId, CancellationToken cancellationToken)

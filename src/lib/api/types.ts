@@ -376,6 +376,12 @@ export interface TableSessionDto {
   serviceChargePercent: number
   serviceChargeAmount: number
   total: number
+  /** GST bill number, given when the bill is closed (e.g. DI/2627/00001). */
+  billNumber?: string | null
+  gstin?: string | null
+  fssaiLicenseNumber?: string | null
+  cgstAmount?: number
+  sgstAmount?: number
 }
 
 export interface RestaurantSettingsDto {
