@@ -73,6 +73,7 @@ export default function StaffTableSessionPage() {
   const [collectingSplitIndex, setCollectingSplitIndex] = useState<number | null>(null)
   const [roundToCancel, setRoundToCancel] = useState<DineInRoundDto | null>(null)
   const [cancelling, setCancelling] = useState(false)
+  const [confirmFreeTable, setConfirmFreeTable] = useState(false)
   const [servingRoundId, setServingRoundId] = useState<string | null>(null)
   const [discountDialogOpen, setDiscountDialogOpen] = useState(false)
   const [discountAmount, setDiscountAmount] = useState('')
@@ -169,7 +170,8 @@ export default function StaffTableSessionPage() {
     setBusy(true)
     try {
       await closeTableSession(session.id)
-      toast.success('Table closed out')
+      toast.success(hasAnythingToBill(session) ? 'Table closed out' : 'Table freed. No bill was made.')
+      setConfirmFreeTable(false)
       navigate('/staff')
     } catch (error) {
       toast.error('Could not close table', { description: errorMessage(error) })
@@ -318,6 +320,7 @@ export default function StaffTableSessionPage() {
 
   const draftTotal = draft.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0)
   const remaining = session.total - paidTotal(session)
+  const billable = hasAnythingToBill(session)
   const categories = Array.from(new Map(products.map((p) => [p.categoryId, p.categoryName])).entries())
   const searchText = dishSearch.trim().toLowerCase()
   // Typing a name searches the whole menu, whatever category is picked.
@@ -330,7 +333,7 @@ export default function StaffTableSessionPage() {
   const mainAction =
     session.status === 1 && draft.length > 0 && !firing
       ? handleFireRound
-      : session.status === 1 && draft.length === 0 && session.rounds.length > 0 && !busy
+      : session.status === 1 && draft.length === 0 && billable && !busy
         ? handleRequestBill
         : session.status === 2 && remaining <= 0 && !busy
           ? handleClose
@@ -734,13 +737,20 @@ export default function StaffTableSessionPage() {
                 {firing ? 'Firing...' : `Fire to Kitchen (F8) · ${formatCurrency(draftTotal)}`}
               </Button>
             )}
-            {session.status === 1 && draft.length === 0 && session.rounds.length > 0 && (
+            {session.status === 1 && draft.length === 0 && billable && (
               <Button size="lg" variant="outline" disabled={busy} onClick={handleRequestBill}>
                 Request Bill (F8)
               </Button>
             )}
-            {session.status === 1 && draft.length === 0 && session.rounds.length === 0 && (
-              <span className="text-muted-foreground text-sm">Add items to fire a round</span>
+            {session.status === 1 && draft.length === 0 && !billable && (
+              <>
+                <span className="text-muted-foreground text-sm">Add items to fire a round</span>
+                {paidTotal(session) === 0 && (
+                  <Button size="lg" variant="outline" disabled={busy} onClick={() => setConfirmFreeTable(true)}>
+                    Free Table
+                  </Button>
+                )}
+              </>
             )}
             {session.status === 2 && remaining > 0 && (
               <Badge variant="outline" className="text-sm">
@@ -755,6 +765,26 @@ export default function StaffTableSessionPage() {
           </div>
         </div>
       )}
+
+      <Dialog open={confirmFreeTable} onOpenChange={setConfirmFreeTable}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Free this table?</DialogTitle>
+            <DialogDescription>
+              Nothing has been ordered, so no bill is made and no bill number is used. Use this when the guests left
+              without ordering or the table was opened by mistake. The table is then marked for cleaning.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmFreeTable(false)}>
+              Keep Table Open
+            </Button>
+            <Button onClick={handleClose} disabled={busy}>
+              {busy ? 'Freeing...' : 'Free Table'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={roundToCancel !== null} onOpenChange={(open) => !open && setRoundToCancel(null)}>
         <DialogContent>
@@ -872,6 +902,11 @@ export default function StaffTableSessionPage() {
  * Billing by keyboard on a counter PC: F2 finds a dish, F8 does the big button at the bottom (fire to kitchen, request
  * the bill, close the table), F9 prints the bill. Held keys don't repeat, and an open dialog keeps its own keys.
  */
+/** Food was ordered and not cancelled. Dishes given free still count: they were served, so they go on a bill. */
+function hasAnythingToBill(session: TableSessionDto) {
+  return session.rounds.some((r) => r.status !== 5 && r.items.length > 0)
+}
+
 function TableKeys({ onMain, onPrint }: { onMain?: () => void; onPrint?: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

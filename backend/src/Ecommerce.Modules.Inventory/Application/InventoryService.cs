@@ -46,20 +46,24 @@ public sealed class InventoryService(InventoryDbContext db) : IInventoryService
         return items.ToDictionary(i => i.ProductId, i => i.QuantityAvailable);
     }
 
-    public async Task ValidateAndDeductForSaleAsync(IReadOnlyDictionary<Guid, int> productQuantities, string reference, CancellationToken cancellationToken)
+    public async Task ValidateAndDeductForSaleAsync(IReadOnlyDictionary<Guid, int> productQuantities, string reference, CancellationToken cancellationToken,
+        IReadOnlyDictionary<Guid, string>? productNames = null)
     {
         var productIds = productQuantities.Keys.ToList();
         var items = await db.InventoryItems.Where(i => productIds.Contains(i.ProductId)).ToListAsync(cancellationToken);
         var itemsByProduct = items.ToDictionary(i => i.ProductId);
 
-        var insufficient = productQuantities
+        var shortages = productQuantities
             .Where(pq => !itemsByProduct.TryGetValue(pq.Key, out var item) || item.QuantityAvailable < pq.Value)
-            .Select(pq => pq.Key.ToString())
+            .Select(pq => new StockShortage(
+                productNames?.GetValueOrDefault(pq.Key) ?? pq.Key.ToString(),
+                pq.Value,
+                itemsByProduct.TryGetValue(pq.Key, out var item) ? item.QuantityAvailable : 0))
             .ToList();
 
-        if (insufficient.Count > 0)
+        if (shortages.Count > 0)
         {
-            throw new ConflictException($"Insufficient stock for product(s): {string.Join(", ", insufficient)}.");
+            throw new ConflictException(StockShortage.Describe(shortages));
         }
 
         foreach (var (productId, quantity) in productQuantities)
@@ -171,4 +175,12 @@ public sealed class InventoryService(InventoryDbContext db) : IInventoryService
     }
 
     private static InventoryItemDto ToDto(InventoryItem i) => new(i.ProductId, i.QuantityOnHand, i.QuantityReserved, i.QuantityAvailable);
+}
+
+/// <summary>One dish there isn't enough of, for the message staff and customers see.</summary>
+public sealed record StockShortage(string Name, int Wanted, int Left)
+{
+    public static string Describe(IReadOnlyList<StockShortage> shortages) =>
+        "Not enough left: " + string.Join("; ", shortages.Select(s =>
+            s.Left <= 0 ? $"{s.Name} (none left)" : $"{s.Name} ({s.Left} left, {s.Wanted} asked for)")) + ".";
 }

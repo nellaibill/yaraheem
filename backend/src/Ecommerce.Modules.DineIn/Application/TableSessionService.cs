@@ -161,7 +161,8 @@ public sealed class TableSessionService(
         var quantities = request.Items
             .GroupBy(i => i.ProductId)
             .ToDictionary(g => g.Key, g => g.Sum(i => i.Quantity));
-        await inventoryService.ValidateAndDeductForSaleAsync(quantities, $"DineIn-{sessionId}-R{nextRoundNumber}", cancellationToken);
+        await inventoryService.ValidateAndDeductForSaleAsync(quantities, $"DineIn-{sessionId}-R{nextRoundNumber}", cancellationToken,
+            products.ToDictionary(p => p.Key, p => p.Value.Name));
 
         db.DineInRounds.Add(round);
         await db.SaveChangesAsync(cancellationToken);
@@ -257,6 +258,29 @@ public sealed class TableSessionService(
         }
 
         var table = await db.DiningTables.FirstAsync(t => t.Id == session.TableId, cancellationToken);
+
+        // Nothing was ordered (or every round was cancelled) and no money was taken: the guests left, or the table was
+        // opened by mistake. Free the table without using up a GST bill number, so the numbers stay a record of sales.
+        if (!HasAnythingToBill(session) && amountPaid == 0)
+        {
+            session.Status = TableSessionStatus.Closed;
+            session.Subtotal = 0;
+            session.TaxAmount = 0;
+            session.ServiceChargeAmount = 0;
+            session.RoundOffAmount = 0;
+            session.TotalAmount = 0;
+            if (session.DiscountAmount is not null)
+            {
+                session.DiscountAmount = 0;
+            }
+            session.ClosedAt = DateTimeOffset.UtcNow;
+            table.Status = DiningTableStatus.NeedsCleaning;
+
+            await db.SaveChangesAsync(cancellationToken);
+            await auditLog.LogAsync("TableSession.ClosedWithoutBill", "TableSession", sessionId.ToString(), $"Table {table.Label}: nothing ordered, no bill", cancellationToken);
+            return await BuildSessionDtoAsync(sessionId, cancellationToken);
+        }
+
         var paymentMethodSummary = string.Join(" + ", session.Payments.Where(p => p.Status == DineInPaymentStatus.Paid).Select(p => p.Method).Distinct());
 
         // The bill number and the closed bill are saved together, so a failure can't leave a gap in the numbers.
@@ -288,6 +312,12 @@ public sealed class TableSessionService(
 
         return await BuildSessionDtoAsync(sessionId, cancellationToken);
     }
+
+    /// <summary>
+    /// Food was ordered and not cancelled. Dishes given free (comped) still count: they were served, so they go on a bill.
+    /// </summary>
+    public static bool HasAnythingToBill(TableSession session) =>
+        session.Rounds.Any(r => r.Status != DineInRoundStatus.Cancelled && r.Items.Count > 0);
 
     public async Task<DineInPaymentDto> RecordPaymentAsync(Guid sessionId, string label, decimal amount, string method, string? razorpayOrderId, CancellationToken cancellationToken)
     {

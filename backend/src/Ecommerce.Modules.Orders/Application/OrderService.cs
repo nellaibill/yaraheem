@@ -164,7 +164,8 @@ public sealed class OrderService(
                 $"SELECT 1 FROM {InventoryDbContext.Schema}.inventory_items WHERE product_id = ANY(@p0) FOR UPDATE",
                 productIds).ToListAsync(cancellationToken);
 
-            await new InventoryService(txInventoryDb).ValidateAndDeductForSaleAsync(productQuantities, reference: $"checkout:{userId}", cancellationToken);
+            await new InventoryService(txInventoryDb).ValidateAndDeductForSaleAsync(productQuantities, reference: $"checkout:{userId}", cancellationToken,
+                cart.Items.GroupBy(i => i.ProductId).ToDictionary(g => g.Key, g => g.First().ProductName));
 
             // The GST inside the amount the customer pays, recorded for the tax invoice and the GST summary.
             order.TaxRatePercent = taxOptions.Value.EffectiveTaxRatePercent;

@@ -52,7 +52,9 @@ public static class AdminReportEndpoints
         DateOnly Day(DateTimeOffset t) => DateOnly.FromDateTime(t.ToOffset(India).DateTime);
 
         var bills = await dineIn.TableSessions.AsNoTracking()
-            .Where(s => s.Status == TableSessionStatus.Closed && s.ClosedAt >= start && s.ClosedAt < end)
+            // A table freed with nothing ordered has no bill number and no total: it is not a sale.
+            .Where(s => s.Status == TableSessionStatus.Closed && s.ClosedAt >= start && s.ClosedAt < end
+                        && (s.BillNumber != null || s.TotalAmount != 0))
             .Select(s => new { s.Id, s.ClosedAt, s.BillNumber, s.Subtotal, s.DiscountAmount, s.TaxAmount, s.ServiceChargeAmount, s.TotalAmount, s.PricesIncludeTax })
             .ToListAsync(ct);
         var billIds = bills.Select(b => b.Id).ToList();
