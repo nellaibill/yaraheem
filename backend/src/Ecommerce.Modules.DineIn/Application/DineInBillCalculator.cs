@@ -1,6 +1,7 @@
 using Ecommerce.Modules.DineIn.Infrastructure;
 using Ecommerce.Modules.DineIn.Options;
 using Ecommerce.Shared.Infrastructure.Pricing;
+using Ecommerce.Shared.Kernel;
 using Microsoft.EntityFrameworkCore;
 
 namespace Ecommerce.Modules.DineIn.Application;
@@ -55,7 +56,7 @@ public static class DineInBillCalculator
 /// <summary>Running numbers for dine-in: daily tokens and the GST bill number.</summary>
 public static class DineInNumbers
 {
-    private static readonly TimeSpan India = TimeSpan.FromHours(5.5);
+    private static readonly TimeSpan India = IndiaTime.Offset;
 
     /// <summary>The next token for the day (India time) of <paramref name="at"/>: 1, 2, 3 … from midnight.</summary>
     public static async Task<int> NextTokenAsync(DineInDbContext db, DateTimeOffset at, CancellationToken cancellationToken)

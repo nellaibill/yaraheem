@@ -1,5 +1,6 @@
 using Ecommerce.Modules.Payments.Contracts;
 using Ecommerce.Modules.Payments.Domain;
+using Ecommerce.Shared.Kernel;
 
 namespace Ecommerce.Modules.Payments.Application;
 
@@ -24,7 +25,7 @@ public sealed class DummyPaymentService : IPaymentService
 
     private static string GenerateTransactionReference()
     {
-        var datePart = DateTimeOffset.UtcNow.ToString("yyyyMMdd");
+        var datePart = IndiaTime.Today.ToString("yyyyMMdd");
         var suffix = new string(Enumerable.Range(0, 6)
             .Select(_ => AlphanumericChars[Random.Shared.Next(AlphanumericChars.Length)])
             .ToArray());

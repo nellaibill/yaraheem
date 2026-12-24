@@ -12,6 +12,7 @@ using Ecommerce.Modules.Orders.Domain;
 using Ecommerce.Modules.Orders.Infrastructure;
 using Ecommerce.Modules.Payments.Domain;
 using Ecommerce.Modules.Payments.Infrastructure;
+using Ecommerce.Shared.Kernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -93,7 +94,7 @@ public static class DemoDataSeeder
         decimal taxRatePercent,
         CancellationToken cancellationToken)
     {
-        var datePrefix = DateTimeOffset.UtcNow.ToString("yyyyMMdd");
+        var datePrefix = IndiaTime.Today.ToString("yyyyMMdd");
 
         var specs = new (string Number, Guid UserId, string Name, Product Product, OrderStatus Status, PaymentStatus Payment, Guid? PartnerId, DeliveryAssignmentStatus? DeliveryStatus)[]
         {

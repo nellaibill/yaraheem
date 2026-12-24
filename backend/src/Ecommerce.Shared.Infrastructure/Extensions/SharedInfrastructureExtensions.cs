@@ -93,7 +93,12 @@ public static class SharedInfrastructureExtensions
     {
         var corsOptions = configuration.GetSection(CorsOptions.SectionName).Get<CorsOptions>() ?? new CorsOptions();
 
-        if (!environment.IsDevelopment())
+        if (corsOptions.SameOriginOnly)
+        {
+            // Installed copy: the web app comes from the API's own address, so there is nothing to allow.
+            corsOptions.AllowedOrigins = [];
+        }
+        else if (!environment.IsDevelopment())
         {
             // Fail-closed at startup, not just at request time: a production deployment with
             // no configured origins is almost always a missed env-var, not an intentional
@@ -129,6 +134,10 @@ public static class SharedInfrastructureExtensions
                         .AllowAnyHeader()
                         .AllowAnyMethod()
                         .AllowCredentials();
+                }
+                else if (corsOptions.SameOriginOnly)
+                {
+                    policy.WithOrigins(Array.Empty<string>()).AllowAnyHeader().AllowAnyMethod();
                 }
                 else
                 {

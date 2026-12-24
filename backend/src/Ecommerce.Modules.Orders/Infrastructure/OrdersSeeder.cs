@@ -3,6 +3,7 @@ using Ecommerce.Modules.Identity.Infrastructure;
 using Ecommerce.Modules.Orders.Domain;
 using Ecommerce.Modules.Payments.Domain;
 using Ecommerce.Modules.Payments.Infrastructure;
+using Ecommerce.Shared.Kernel;
 using Microsoft.EntityFrameworkCore;
 
 namespace Ecommerce.Modules.Orders.Infrastructure;
@@ -41,7 +42,7 @@ public static class OrdersSeeder
             (Number: "0003", User: customer1, Product: products[Math.Min(2, products.Count - 1)], Target: OrderStatus.Shipped),
         };
 
-        var datePrefix = DateTimeOffset.UtcNow.ToString("yyyyMMdd");
+        var datePrefix = IndiaTime.Today.ToString("yyyyMMdd");
 
         foreach (var spec in specs)
         {

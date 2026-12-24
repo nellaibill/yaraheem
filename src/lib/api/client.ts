@@ -2,7 +2,10 @@ import { readStorage, writeStorage, removeStorage } from '@/lib/storage'
 import { STORAGE_KEYS } from '@/lib/constants'
 import type { ApiResponse, AuthResponse, ProblemDetails } from '@/lib/api/types'
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5247'
+// An installed copy serves the app and the API from one address: build it with VITE_API_BASE_URL set to "/" (or empty)
+// and every call goes to the address the page came from, whatever the restaurant PC's IP is.
+const configuredApi = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5247'
+export const API_BASE_URL = configuredApi === '' || configuredApi === '/' ? window.location.origin : configuredApi
 
 export class ApiError extends Error {
   constructor(

@@ -463,10 +463,12 @@ public sealed class OrderService(
         }
     }
 
+    /// <summary>ORD-20261225-: orders are numbered per day, India time, so an order at 1 am carries that day's date.</summary>
+    public static string OrderNumberPrefix(DateTimeOffset at) => $"ORD-{IndiaTime.DateOf(at):yyyyMMdd}-";
+
     private static async Task<string> GenerateOrderNumberAsync(OrdersDbContext targetDb, CancellationToken cancellationToken)
     {
-        var datePrefix = DateTimeOffset.UtcNow.ToString("yyyyMMdd");
-        var prefix = $"ORD-{datePrefix}-";
+        var prefix = OrderNumberPrefix(DateTimeOffset.UtcNow);
         var todayCount = await targetDb.Orders.CountAsync(o => o.OrderNumber.StartsWith(prefix), cancellationToken);
         return $"{prefix}{todayCount + 1:D4}";
     }

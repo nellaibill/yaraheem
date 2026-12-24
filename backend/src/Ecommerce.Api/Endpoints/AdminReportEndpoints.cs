@@ -25,7 +25,7 @@ public sealed record SalesSummary(DateOnly From, DateOnly To, List<SalesDay> Day
 // Reads the DineIn, Orders and Payments modules together, so it lives in the composition root.
 public static class AdminReportEndpoints
 {
-    private static readonly TimeSpan India = TimeSpan.FromHours(5.5);
+    private static readonly TimeSpan India = IndiaTime.Offset;
 
     public static IEndpointRouteBuilder MapAdminReportEndpoints(this IEndpointRouteBuilder app)
     {

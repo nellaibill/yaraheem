@@ -43,6 +43,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting.WindowsServices;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using Serilog;
@@ -53,7 +54,16 @@ Log.Logger = new LoggerConfiguration()
 
 try
 {
-    var builder = WebApplication.CreateBuilder(args);
+    // Installed on the restaurant's own PC it runs as the "RestaurantErp" Windows service, whose working folder is
+    // System32: run from the app's folder instead, so the logs, keys and web app beside it are found.
+    var asWindowsService = WindowsServiceHelpers.IsWindowsService();
+    if (asWindowsService) Directory.SetCurrentDirectory(AppContext.BaseDirectory);
+    var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+    {
+        Args = args,
+        ContentRootPath = asWindowsService ? AppContext.BaseDirectory : null,
+    });
+    builder.Services.AddWindowsService(o => o.ServiceName = "RestaurantErp");
 
     builder.Host.UseSerilog((context, services, configuration) => configuration
         .ReadFrom.Configuration(context.Configuration)
@@ -148,6 +158,9 @@ try
     // Demo customers, staff logins (all with a known password), sample orders and the "reset demo data" endpoint exist
     // only on development and demo installs. A restaurant's own server never has them unless Demo:SeedData is set.
     var demoData = app.Configuration.GetValue("Demo:SeedData", app.Environment.IsDevelopment());
+    // The starter menu and welcome coupons are Ya Raheem's own (names, prices and codes). Another restaurant's
+    // installed copy sets Seed:StarterData to false and starts with an empty menu. Demo installs always get them.
+    var starterData = demoData || app.Configuration.GetValue("Seed:StarterData", true);
 
     app.UseExceptionHandler();
     app.UseSerilogRequestLogging();
@@ -159,6 +172,8 @@ try
     }
 
     app.UseHttpsRedirection();
+    // An installed copy serves the web app from wwwroot: "/" opens index.html (the fallback below covers deeper links).
+    app.UseDefaultFiles();
     app.UseStaticFiles();
     app.UseCors("Default");
     app.UseAuthentication();
@@ -200,6 +215,10 @@ try
 
     app.MapHealthChecks("/health");
 
+    // An installed copy serves the web app from wwwroot too (the Docker setup serves it from its own web container,
+    // where there is no wwwroot/index.html and this answers 404 as before). Unknown /api routes stay 404.
+    app.MapFallbackToFile("{*path:nonfile:regex(^(?!api/).*$)}", "index.html");
+
     using (var scope = app.Services.CreateScope())
     {
         var services = scope.ServiceProvider;
@@ -224,9 +243,12 @@ try
             app.Logger,
             demoData);
 
-        await CatalogSeeder.SeedAsync(
-            services.GetRequiredService<CatalogDbContext>(),
-            services.GetRequiredService<InventoryDbContext>());
+        if (starterData)
+        {
+            await CatalogSeeder.SeedAsync(
+                services.GetRequiredService<CatalogDbContext>(),
+                services.GetRequiredService<InventoryDbContext>());
+        }
 
         if (demoData)
         {
@@ -238,7 +260,10 @@ try
                 taxRatePercent: services.GetRequiredService<IOptions<Ecommerce.Shared.Infrastructure.Pricing.RestaurantTaxOptions>>().Value.EffectiveTaxRatePercent);
         }
 
-        await CouponsSeeder.SeedAsync(services.GetRequiredService<CouponsDbContext>());
+        if (starterData)
+        {
+            await CouponsSeeder.SeedAsync(services.GetRequiredService<CouponsDbContext>());
+        }
 
         if (demoData)
         {

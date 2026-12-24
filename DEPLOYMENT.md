@@ -1,5 +1,8 @@
 # Deploying to a Linux server
 
+> For a dine-in restaurant that runs everything on its own Windows PC without internet, see
+> [docs/WINDOWS_INSTALL.md](docs/WINDOWS_INSTALL.md).
+
 Full-stack deployment (Postgres + API + frontend) via Docker Compose — the whole app in three
 containers, built from source on the server itself. This is separate from the GitHub Pages
 deployment described in the root `README.md`, which only ever shipped the old client-only

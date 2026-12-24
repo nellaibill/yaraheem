@@ -25,6 +25,35 @@ const OWNER_KEY = 'allbiz.daySummaryWhatsApp'
  * One click for the day-end message to the owner on WhatsApp: today's figures unless a range is given. The number is
  * remembered on this device; the text can also be copied for anywhere else.
  */
+/**
+ * The clipboard API exists only on secure pages (https, or localhost). An installed copy is opened from other PCs
+ * on the restaurant network over plain http, so fall back to the older copy command there.
+ */
+async function copyText(text: string): Promise<boolean> {
+  if (navigator.clipboard) {
+    try {
+      await navigator.clipboard.writeText(text)
+      return true
+    } catch {
+      // fall through to the older way
+    }
+  }
+  const area = document.createElement('textarea')
+  area.value = text
+  area.setAttribute('readonly', '')
+  area.style.position = 'fixed'
+  area.style.opacity = '0'
+  document.body.appendChild(area)
+  area.select()
+  try {
+    return document.execCommand('copy')
+  } catch {
+    return false
+  } finally {
+    area.remove()
+  }
+}
+
 export function DaySummaryWhatsApp({
   from,
   to,
@@ -109,7 +138,9 @@ export function DaySummaryWhatsApp({
               className="gap-1.5"
               disabled={!text}
               onClick={() =>
-                navigator.clipboard.writeText(text!).then(() => toast.success('Copied'))
+                copyText(text!).then((ok) =>
+                  ok ? toast.success('Copied') : toast.error('Could not copy. Select the text and copy it.'),
+                )
               }
             >
               <Copy className="size-4" />
