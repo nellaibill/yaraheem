@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label'
 import { fetchTables, markTableCleaned, openTableSession } from '@/lib/api/dineInApi'
 import { ApiError } from '@/lib/api/client'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
-import { formatCurrency } from '@/lib/utils'
+import { cn, formatCurrency } from '@/lib/utils'
 import type { DiningTableDto } from '@/lib/api/types'
 
 function errorMessage(error: unknown): string {
@@ -19,7 +19,12 @@ function errorMessage(error: unknown): string {
 }
 
 const STATUS_LABEL: Record<number, string> = { 1: 'Available', 2: 'Occupied', 3: 'Needs Cleaning' }
-const STATUS_BADGE: Record<number, 'gold' | 'secondary' | 'outline'> = { 1: 'gold', 2: 'secondary', 3: 'outline' }
+/** Free, busy and needs-cleaning must be told apart at a glance on a phone: green, solid blue, amber. */
+const STATUS_BADGE_CLASS: Record<number, string> = {
+  1: 'border-transparent bg-emerald-50 text-emerald-700',
+  2: 'border-transparent bg-primary text-primary-foreground',
+  3: 'border-transparent bg-amber-100 text-amber-800',
+}
 
 export default function StaffTablesPage() {
   useDocumentTitle('Tables')
@@ -86,7 +91,10 @@ export default function StaffTablesPage() {
           {tables.map((table) => (
             <Card
               key={table.id}
-              className="cursor-pointer transition-shadow hover:shadow-md active:scale-[0.98]"
+              className={cn(
+                'cursor-pointer transition-shadow hover:shadow-md active:scale-[0.98]',
+                table.status === 2 && 'border-primary/40 bg-primary/5',
+              )}
               onClick={() => {
                 if (table.activeSessionId) navigate(`/staff/sessions/${table.activeSessionId}`)
                 else if (table.status === 1) {
@@ -97,7 +105,7 @@ export default function StaffTablesPage() {
             >
               <CardContent className="flex flex-col items-center gap-2.5 p-6 text-center">
                 <p className="font-display text-xl font-semibold">{table.label}</p>
-                <Badge variant={STATUS_BADGE[table.status]} className="px-3 py-1 text-sm">
+                <Badge variant="outline" className={cn('px-3 py-1 text-sm', STATUS_BADGE_CLASS[table.status])}>
                   {STATUS_LABEL[table.status]}
                 </Badge>
                 <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
