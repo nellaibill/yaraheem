@@ -74,6 +74,10 @@ This backs up every night at 22:00 (`-At 23:30` to change it) to `C:\RestaurantE
 `-CopyTo`. Use a pen drive or a second disk there, not the same disk. Daily backups are kept for 30 days. Back up by
 hand at any time with `.\deploy\backup.ps1`.
 
+Each nightly run writes `App_Data\backup-status.json`, and the admin dashboard shows a backup card: green when last
+night's backup and its second copy worked, amber when there is no second copy or backups are not set up, red when the
+last run failed or there has been no backup for a day and a half.
+
 Once a month, check that a backup really restores. This does not touch the live data:
 
 ```powershell

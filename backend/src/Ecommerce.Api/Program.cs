@@ -188,6 +188,7 @@ try
 
     app.MapAuthEndpoints();
     app.MapLicenceEndpoints();
+    app.MapBackupStatusEndpoints();
     app.MapOtpEndpoints();
     app.MapCategoryEndpoints();
     app.MapProductEndpoints();

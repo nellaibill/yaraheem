@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { StatCard } from '@/features/admin/components/StatCard'
 import { DaySummaryWhatsApp } from '@/features/admin/components/DaySummaryWhatsApp'
+import { BackupStatusCard } from '@/features/admin/components/BackupStatusCard'
 import { RevenueChart } from '@/features/admin/components/RevenueChart'
 import { TopSellingList } from '@/features/admin/components/TopSellingList'
 import { KitchenQueue } from '@/features/admin/components/KitchenQueue'
@@ -160,6 +161,8 @@ export default function AdminDashboardPage() {
           <RefreshCw className="size-3.5" />
         </Button>
       </div>
+
+      <BackupStatusCard />
 
       {missingDetails.length > 0 && (
         <Card className="border-amber-300 bg-amber-50">
