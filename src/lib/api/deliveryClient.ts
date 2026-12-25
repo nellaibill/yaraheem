@@ -1,6 +1,7 @@
 import { readStorage, writeStorage, removeStorage } from '@/lib/storage'
 import { STORAGE_KEYS } from '@/lib/constants'
 import { API_BASE_URL, ApiError } from '@/lib/api/client'
+import { deviceId } from '@/lib/deviceId'
 import type { ApiResponse, AuthResponse, ProblemDetails, UserDto } from '@/lib/api/types'
 
 /**
@@ -43,10 +44,12 @@ async function parseErrorMessage(response: Response): Promise<string> {
 export async function deliveryLogin(email: string, password: string): Promise<boolean> {
   const response = await fetch(new URL('/api/auth/login', API_BASE_URL), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Device-Id': deviceId() },
     body: JSON.stringify({ email, password }),
   })
 
+  // The licence refusing this login or device: show its reason (who to call), not "wrong password".
+  if (response.status === 403) throw new ApiError(await parseErrorMessage(response), 403)
   if (!response.ok) return false
 
   const body = (await response.json()) as ApiResponse<AuthResponse>
@@ -62,6 +65,14 @@ export async function deliveryLogin(email: string, password: string): Promise<bo
 }
 
 export function deliveryLogout() {
+  // Frees this device for the licence's devices count; signing out works even if the server can't be reached.
+  const session = getDeliverySession()
+  if (session) {
+    fetch(new URL('/api/auth/logout', API_BASE_URL), {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${session.accessToken}`, 'X-Device-Id': deviceId() },
+    }).catch(() => undefined)
+  }
   setDeliverySession(null)
 }
 
@@ -81,7 +92,7 @@ async function performRefresh(): Promise<StoredDeliverySession | null> {
 
   const response = await fetch(new URL('/api/auth/refresh', API_BASE_URL), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Device-Id': deviceId() },
     body: JSON.stringify({ refreshToken: session.refreshToken }),
   })
 
@@ -116,7 +127,7 @@ async function request<T>(
   }
 
   const session = getDeliverySession()
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  const headers: Record<string, string> = { Accept: 'application/json', 'X-Device-Id': deviceId() }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (session) headers.Authorization = `Bearer ${session.accessToken}`
 

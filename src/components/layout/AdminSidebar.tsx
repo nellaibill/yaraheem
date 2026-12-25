@@ -17,6 +17,7 @@ import {
 import { PRODUCT } from '@/lib/constants'
 import { useShopIdentity } from '@/hooks/useShopIdentity'
 import { cn } from '@/lib/utils'
+import { pathFeatures, useFeature } from '@/lib/licence'
 
 /** Dine-in first: tables and bills are what a restaurant runs on every day. */
 const ADMIN_NAV = [
@@ -36,6 +37,7 @@ const ADMIN_NAV = [
 
 export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { name: shopName } = useShopIdentity()
+  const has = useFeature()
 
   return (
     <div className="flex h-full flex-col">
@@ -49,7 +51,7 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       </div>
       <nav className="flex-1 space-y-0.5 px-2 py-3">
-        {ADMIN_NAV.map((item) => (
+        {ADMIN_NAV.filter((item) => has(pathFeatures[item.to])).map((item) => (
           <NavLink
             key={item.to}
             to={item.to}

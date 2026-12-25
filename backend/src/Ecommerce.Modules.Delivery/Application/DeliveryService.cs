@@ -8,6 +8,8 @@ using Ecommerce.Modules.Orders.Application;
 using Ecommerce.Modules.Orders.Contracts;
 using Ecommerce.Modules.Orders.Domain;
 using Ecommerce.Modules.Orders.Infrastructure;
+using AllBiz.Licensing;
+using Ecommerce.Shared.Infrastructure.Licensing;
 using Ecommerce.Shared.Infrastructure.Security;
 using Ecommerce.Shared.Kernel.Exceptions;
 using Microsoft.EntityFrameworkCore;
@@ -21,7 +23,8 @@ public sealed class DeliveryService(
     IOrderService orderService,
     IPasswordHasher passwordHasher,
     IDeliveryAssignmentTransitionService transitionService,
-    IAuditLogService auditLog) : IDeliveryService
+    IAuditLogService auditLog,
+    LicenceService licence) : IDeliveryService
 {
     public async Task<IReadOnlyList<DeliveryPartnerDto>> GetPartnersAsync(CancellationToken cancellationToken)
     {
@@ -45,6 +48,9 @@ public sealed class DeliveryService(
 
         var role = await identityDb.Roles.FirstOrDefaultAsync(r => r.NormalizedName == Role.WellKnown.DeliveryPartner.ToUpperInvariant(), cancellationToken)
                    ?? throw new InvalidOperationException("DeliveryPartner role is not seeded.");
+        // A delivery partner signs in to the delivery app: a login of the plan.
+        licence.RequireRoomForLogin(await identityDb.Users.CountAsync(
+            u => u.IsActive && u.UserRoles.Any(ur => RestaurantLicensing.StaffRoles.Contains(ur.Role.Name)), cancellationToken));
 
         var nameParts = request.Name.Trim().Split(' ', 2);
         var user = new User

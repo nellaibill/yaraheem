@@ -36,6 +36,9 @@ using Ecommerce.Modules.Settings;
 using Ecommerce.Modules.Settings.Endpoints;
 using Ecommerce.Modules.Settings.Infrastructure;
 using System.Threading.RateLimiting;
+using AllBiz.Licensing;
+using AllBiz.Licensing.Web;
+using Ecommerce.Shared.Infrastructure.Licensing;
 using Ecommerce.Shared.Infrastructure.Extensions;
 using Ecommerce.Shared.Infrastructure.Options;
 using Ecommerce.Shared.Infrastructure.Security;
@@ -72,6 +75,7 @@ try
 
     builder.Services.AddSharedInfrastructure(builder.Configuration);
     builder.Services.AddSharedCors(builder.Configuration, builder.Environment);
+    builder.Services.AddLicensing(builder.Configuration, builder.Environment);
 
     // Per-IP throttling on auth endpoints (brute-force login/register/refresh) and the
     // payment webhook. Fixed-window, no queueing — a throttled caller gets an immediate 429.
@@ -178,9 +182,12 @@ try
     app.UseCors("Default");
     app.UseAuthentication();
     app.UseAuthorization();
+    // The licence's plan: features it doesn't include, and saving once it has ended, are refused here.
+    app.UseMiddleware<LicenceGate>();
     app.UseRateLimiter();
 
     app.MapAuthEndpoints();
+    app.MapLicenceEndpoints();
     app.MapOtpEndpoints();
     app.MapCategoryEndpoints();
     app.MapProductEndpoints();
@@ -286,6 +293,10 @@ try
             await CatalogAssetAuditor.AuditAsync(services.GetRequiredService<CatalogDbContext>(), app.Logger);
         }
     }
+
+    var licenceState = app.Services.GetRequiredService<LicenceService>().Current;
+    app.Logger.LogInformation("Licence: {Status}, {Plan}, machine code {Machine}. {Banner}", licenceState.Status, licenceState.PlanName,
+        licenceState.MachineCode, licenceState.Banner?.Text ?? licenceState.Problem ?? "");
 
     app.Run();
 }

@@ -1,13 +1,17 @@
 using System.Security.Cryptography;
 using System.Text;
+using AllBiz.Licensing;
+using AllBiz.Licensing.Web;
 using Ecommerce.Modules.Audit.Application;
 using Ecommerce.Modules.Identity.Contracts;
 using Ecommerce.Modules.Identity.Domain;
 using Ecommerce.Modules.Identity.Infrastructure;
 using Ecommerce.Shared.Infrastructure.Email;
+using Ecommerce.Shared.Infrastructure.Licensing;
 using Ecommerce.Shared.Infrastructure.Options;
 using Ecommerce.Shared.Infrastructure.Security;
 using Ecommerce.Shared.Kernel.Exceptions;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -21,7 +25,9 @@ public sealed class AuthService(
     IOptions<JwtOptions> jwtOptions,
     IAuditLogService auditLog,
     IEmailSender emailSender,
-    IHostEnvironment environment) : IAuthService
+    IHostEnvironment environment,
+    LicenceService licence,
+    IHttpContextAccessor httpContextAccessor) : IAuthService
 {
     private const int PasswordResetTokenExpiryMinutes = 60;
 
@@ -70,6 +76,7 @@ public sealed class AuthService(
         }
 
         var roles = user.UserRoles.Select(ur => ur.Role.Name).ToArray();
+        await CheckLicenceAsync(user, roles, cancellationToken);
 
         if (roles.Contains(Role.WellKnown.Admin))
         {
@@ -90,9 +97,10 @@ public sealed class AuthService(
             throw new UnauthorizedAppException("Invalid or expired refresh token.");
         }
 
-        existingToken.RevokedAt = DateTimeOffset.UtcNow;
-
         var roles = existingToken.User.UserRoles.Select(ur => ur.Role.Name).ToArray();
+        await CheckLicenceAsync(existingToken.User, roles, cancellationToken);
+
+        existingToken.RevokedAt = DateTimeOffset.UtcNow;
         var response = await IssueTokensAsync(existingToken.User, roles, cancellationToken, persistRevocation: false);
 
         existingToken.ReplacedByToken = response.RefreshToken;
@@ -170,6 +178,28 @@ public sealed class AuthService(
         await db.SaveChangesAsync(cancellationToken);
 
         await auditLog.LogForActorAsync(resetToken.UserId, resetToken.User.Email, "Auth.PasswordReset", "User", resetToken.UserId.ToString(), null, cancellationToken);
+    }
+
+    /// <summary>Signing out frees this device for the licence's devices count straight away.</summary>
+    public void SignedOut()
+    {
+        if (httpContextAccessor.HttpContext is { } http) licence.ForgetDevice(LicenceGate.DeviceKey(http));
+    }
+
+    /// <summary>
+    /// The restaurant's own people (not website customers): only the plan's first logins (oldest first, so the owner's
+    /// comes first) may sign in, from no more devices at a time than the plan allows.
+    /// </summary>
+    private async Task CheckLicenceAsync(User user, IReadOnlyList<string> roles, CancellationToken cancellationToken)
+    {
+        if (!RestaurantLicensing.IsStaff(roles)) return;
+        var staff = await db.Users
+            .Where(u => u.IsActive && u.UserRoles.Any(ur => RestaurantLicensing.StaffRoles.Contains(ur.Role.Name)))
+            .OrderBy(u => u.CreatedAt).ThenBy(u => u.Id)
+            .Select(u => u.Id)
+            .ToListAsync(cancellationToken);
+        licence.RequireLoginAllowed(user.Id.ToString(), staff.ConvertAll(id => id.ToString()));
+        if (httpContextAccessor.HttpContext is { } http) licence.RequireDeviceAllowed(LicenceGate.DeviceKey(http), user.Id.ToString());
     }
 
     private static string HashToken(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));

@@ -27,7 +27,15 @@ export default function DeliveryLoginPage() {
     }
     setSubmitting(true)
     setError('')
-    const success = await login(email.trim(), password)
+    let success = false
+    try {
+      success = await login(email.trim(), password)
+    } catch (e) {
+      // The licence refused the login or this device: its message says why and who to call.
+      setSubmitting(false)
+      setError(e instanceof Error ? e.message : 'Could not sign in')
+      return
+    }
     setSubmitting(false)
     if (!success) {
       setError('Email or password is incorrect')

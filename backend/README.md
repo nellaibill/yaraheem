@@ -118,6 +118,26 @@ dotnet ef migrations add <MigrationName> \
 dotnet test
 ```
 
+## Licence
+
+Each restaurant's installation has a signed licence file (`App_Data\allbiz.licence`, or `Licence:Folder`) for its plan:
+Silver, Gold or Platinum (D:\ERP\docs\AllBizERP-pricing-plan.md, section 5). It records the restaurant, the plan, how
+many staff logins and devices it may use, any end date (yearly plans) and the one computer it runs on. The API checks
+its signature offline. Licence files are made with the licence tool in `D:\ERP\tools\licence`.
+
+- **Admin → Settings → Licence** shows the plan, what it includes, its limits and end date, and this computer's code;
+  the owner adds the licence file there.
+- **Silver** allows 3 staff logins and 3 devices at once; **Gold** 10 devices; **Platinum** has no limits. Website
+  customers never count. A login or device over the limit is refused with the reason and the number to call.
+- **Silver** bills tables under the owner's login (billing PC). **Gold** adds waiters' own logins (waiter screen), the
+  kitchen display, coupons and the activity log. **Platinum** adds the ordering website, online payment, delivery
+  partners and catering. Screens hide what the plan doesn't include and the API refuses it.
+- **When a yearly plan ends**, everything keeps working through a grace period (30 days unless the licence says
+  otherwise) with a red banner. After that the app is read-only: bills, reports and data still open, nothing new is
+  saved (payments already taken online are still recorded). A new licence file brings it back at once.
+- **Without a licence**, a restaurant's installation runs everything for a 30-day trial, then turns read-only the same way.
+- **Development and demo installs** (`ASPNETCORE_ENVIRONMENT=Development`, or `Demo:SeedData`) need no licence.
+
 ## Configuration
 
 CORS origins live in `src/Ecommerce.Api/appsettings.json`. The connection string, JWT signing key, admin seed password, and payment webhook secret are **not** in `appsettings.json` — see [`SECRETS.md`](./SECRETS.md) for how to supply them via user-secrets (dev) or environment variables (everywhere else). The app fails fast at startup if a required one is missing or too weak.

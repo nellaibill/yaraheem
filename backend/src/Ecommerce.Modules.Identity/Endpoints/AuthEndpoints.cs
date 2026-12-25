@@ -71,6 +71,12 @@ public static class AuthEndpoints
             return Results.Ok(ApiResponse<object?>.SuccessResponse(null, "Password reset — please log in with your new password."));
         }).RequireRateLimiting("auth");
 
+        group.MapPost("/logout", (IAuthService authService) =>
+        {
+            authService.SignedOut();
+            return Results.NoContent();
+        }).RequireAuthorization();
+
         group.MapGet("/me", async (
             ICurrentUser currentUser,
             IAuthService authService,

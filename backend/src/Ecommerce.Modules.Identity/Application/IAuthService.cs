@@ -8,6 +8,8 @@ public interface IAuthService
     Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken);
     Task<AuthResponse> RefreshAsync(RefreshTokenRequest request, CancellationToken cancellationToken);
     Task<UserDto> GetCurrentUserAsync(Guid userId, CancellationToken cancellationToken);
+    /// <summary>Frees the signed-out device for the licence's devices count.</summary>
+    void SignedOut();
 
     /// <summary>
     /// Always succeeds regardless of whether the email exists, so callers can't use this to

@@ -18,6 +18,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             NotFoundException => (StatusCodes.Status404NotFound, "Resource not found"),
             ConflictException => (StatusCodes.Status409Conflict, "Conflict"),
             ForbiddenException => (StatusCodes.Status403Forbidden, "Forbidden"),
+            AllBiz.Licensing.LicenceRefusedException => (StatusCodes.Status403Forbidden, exception.Message),
             UnauthorizedAppException => (StatusCodes.Status401Unauthorized, "Unauthorized"),
             DomainValidationException => (StatusCodes.Status400BadRequest, "Validation failed"),
             FluentValidation.ValidationException => (StatusCodes.Status400BadRequest, "Validation failed"),

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { Toaster } from '@/components/ui/sonner'
 import { AdminSidebar } from '@/components/layout/AdminSidebar'
+import { LicenceBanner } from '@/components/LicenceBanner'
 import { seedDemoDataIfNeeded } from '@/features/admin/lib/adminStore'
 import { useAdminAuth } from '@/features/admin/hooks/useAdminAuth'
 import { useShopIdentity } from '@/hooks/useShopIdentity'
@@ -76,6 +77,7 @@ export function AdminLayout() {
           </div>
         </header>
         <main id="admin-main-content" className="flex-1 p-4 sm:p-6">
+          <LicenceBanner />
           <Outlet />
         </main>
       </div>

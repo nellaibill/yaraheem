@@ -26,7 +26,15 @@ export default function AdminLoginPage() {
       setError('Please enter both email and password')
       return
     }
-    if (!(await login(username, password))) {
+    let success = false
+    try {
+      success = await login(username, password)
+    } catch (e) {
+      // The licence refused the login or this device: its message says why and who to call.
+      setError(e instanceof Error ? e.message : 'Could not sign in')
+      return
+    }
+    if (!success) {
       setError('Invalid email or password')
       return
     }
