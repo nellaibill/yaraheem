@@ -37,7 +37,7 @@ export default function StaffLoginPage() {
   }
 
   return (
-    <div className="from-primary relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br via-[#3a0d18] to-[#26060f] px-4 py-10">
+    <div className="from-primary relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br via-[#16255a] to-[#0b1430] px-4 py-10">
       <div className="bg-noise absolute inset-0 text-white/[0.04]" />
       <Link
         to="/portal"
@@ -69,7 +69,7 @@ export default function StaffLoginPage() {
                 id="staff-email"
                 type="email"
                 autoFocus
-                placeholder="waiter1@ecommerce.local"
+                placeholder="Email address"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="pl-9"
@@ -98,14 +98,6 @@ export default function StaffLoginPage() {
             {submitting ? 'Signing in…' : 'Login'}
           </Button>
         </form>
-
-        {import.meta.env.DEV && (
-          <div className="mt-6 rounded-lg border border-dashed p-3">
-            <p className="text-muted-foreground text-xs">
-              Dev seed accounts live in backend/SECRETS.md — not shown in production builds.
-            </p>
-          </div>
-        )}
       </motion.div>
     </div>
   )

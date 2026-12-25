@@ -6,7 +6,7 @@ export const testimonials: Testimonial[] = [
     name: 'Ayesha Khan',
     role: 'Wedding Client, Tirunelveli',
     quote:
-      'Yaraheem catered our wedding for 350 guests and the Mandi Biryani is still all our relatives talk about. Flawless service from start to finish.',
+      'They catered our wedding for 350 guests and the Mandi Biryani is still all our relatives talk about. Flawless service from start to finish.',
     rating: 5,
   },
   {
@@ -30,7 +30,7 @@ export const testimonials: Testimonial[] = [
     name: 'Vikram Reddy',
     role: 'Event Planner, Thoothukudi',
     quote:
-      'As a planner I work with a lot of caterers — Yaraheem is consistently the most reliable for large-scale events with zero hiccups.',
+      'As a planner I work with a lot of caterers — they are consistently the most reliable for large-scale events with zero hiccups.',
     rating: 4,
   },
   {
@@ -59,7 +59,7 @@ export const testimonials: Testimonial[] = [
     id: 't8',
     name: 'Mohammed Irfan',
     role: 'Regular Customer, Ramanathapuram',
-    quote: 'The Midnight Fuel menu is criminally underrated. Fried Chicken and Parotta at 1am hits different.',
+    quote: 'The late night menu is a lifesaver. Fried chicken and parotta at 11pm, still hot.',
     rating: 5,
   },
   {

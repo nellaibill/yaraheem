@@ -6,10 +6,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import { useShopIdentity } from '@/hooks/useShopIdentity'
 
 export default function LoginPage() {
   const navigate = useNavigate()
   const { requestOtp } = useAuth()
+  const { name: shopName } = useShopIdentity()
   const [mobile, setMobile] = useState('')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
@@ -42,7 +44,7 @@ export default function LoginPage() {
         <span className="bg-primary text-primary-foreground flex size-12 items-center justify-center rounded-full">
           <UtensilsCrossed className="size-5.5" />
         </span>
-        <h1 className="font-display text-2xl font-bold">Welcome to Ya Raheem</h1>
+        <h1 className="font-display text-2xl font-bold">Welcome to {shopName}</h1>
         <p className="text-muted-foreground text-sm">Enter your mobile number to continue</p>
       </div>
 

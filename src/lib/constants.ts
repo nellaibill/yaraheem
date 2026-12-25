@@ -1,29 +1,46 @@
 import type { MenuSectionKey } from '@/types'
 import type { RestaurantSettingsDto } from '@/lib/api/types'
 
-export const SITE = {
-  name: 'Ya Raheem Catering Services',
-  shortName: 'Ya Raheem',
-  tagline: 'Premium Biryani. Rooted in Tamil Tradition.',
-  description:
-    'Ya Raheem Catering Services brings authentic South Tamil Nadu biryani, chicken specials, and festive catering spreads to your table — serving Melapalayam and nearby Tirunelveli.',
-  phone: '+91 90801 39363',
-  whatsapp: '919080139363',
-  email: 'shahulhameed6643@gmail.com',
-  address: 'Rahimaniya Puram North North Street, Melapalayam, Tirunelveli, Tamil Nadu – 627005',
-  hours: 'Everyday · 11:00 AM – 11:00 PM · Midnight Fuel till 2:00 AM',
-  social: {
-    instagram: 'https://instagram.com/yaraheemcatering',
-    facebook: 'https://facebook.com/yaraheemcatering',
-  },
+/** The product. The restaurant's own name, address and phone come from Admin → Settings → Bill settings. */
+export const PRODUCT = {
+  name: 'AllBizERP Restaurant',
+  shortName: 'AllBizERP',
 } as const
 
-/** Approximate coordinates for Melapalayam, Tirunelveli — used only for the mock service-area check. */
+/**
+ * Fallbacks for the restaurant's own details, used until Bill settings are filled in.
+ * Contact details stay empty so no made-up phone or address is ever shown or printed.
+ */
+export const SITE: {
+  name: string
+  shortName: string
+  tagline: string
+  description: string
+  phone: string
+  whatsapp: string
+  email: string
+  address: string
+  hours: string
+  social: { instagram: string; facebook: string }
+} = {
+  name: 'Our Restaurant',
+  shortName: 'Our Restaurant',
+  tagline: 'Fresh food, cooked to order.',
+  description: 'Freshly cooked meals for dine-in, takeaway and home delivery. Order online or visit us.',
+  phone: '',
+  whatsapp: '',
+  email: '',
+  address: '',
+  hours: 'Everyday · 11:00 AM – 11:00 PM',
+  social: { instagram: '', facebook: '' },
+}
+
+/** Centre and radius for the mock service-area check on the checkout map (no real map is used). */
 export const SERVICE_AREA = {
   centerLat: 8.7278,
   centerLng: 77.6857,
   radiusKm: 15,
-  message: 'Serving Melapalayam & Nearby Tirunelveli',
+  message: 'Home delivery within 15 km',
 } as const
 
 export const STORAGE_KEYS = {
@@ -107,7 +124,7 @@ export const MENU_SECTION_LABELS: Record<MenuSectionKey, string> = {
   friday: 'Friday Special',
   sunday: 'Sunday Special',
   weekend: 'Weekend Special',
-  midnight: 'Midnight Fuel',
+  midnight: 'Late Night Menu',
   lunch: 'Lunch Menu',
   dinner: 'Dinner Menu',
   catering: 'Catering Packages',
@@ -126,7 +143,6 @@ export const NAV_LINKS = [
 export const FOOTER_LINKS = [
   { label: 'Categories', to: '/categories' },
   { label: 'Search', to: '/search' },
-  { label: 'Reviews', to: '/reviews' },
   { label: 'Restaurant Info', to: '/restaurant-info' },
 ] as const
 

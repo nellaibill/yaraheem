@@ -58,7 +58,7 @@ export function MockMapPicker({
         ref={boxRef}
         onClick={handleClick}
         className={cn(
-          'from-primary relative h-56 w-full overflow-hidden rounded-xl bg-gradient-to-br to-[#3a0d18]',
+          'from-primary relative h-56 w-full overflow-hidden rounded-xl bg-gradient-to-br to-[#16255a]',
           editable && 'cursor-crosshair',
         )}
       >
@@ -90,7 +90,7 @@ export function MockMapPicker({
           <span className="bg-gold text-gold-foreground flex size-8 items-center justify-center rounded-full shadow-lg">
             <UtensilsCrossed className="size-4" />
           </span>
-          <span className="rounded bg-black/40 px-1.5 py-0.5 text-[9px] font-medium text-white">Ya Raheem</span>
+          <span className="rounded bg-black/40 px-1.5 py-0.5 text-[9px] font-medium text-white">Restaurant</span>
         </div>
         {/* Selected pin */}
         {hasPin && (
@@ -124,7 +124,7 @@ export function MockMapPicker({
         >
           <MapPin className="size-3.5 shrink-0" />
           {withinArea
-            ? `Within our service area (${distanceKm.toFixed(1)} km from Ya Raheem)`
+            ? `Within our service area (${distanceKm.toFixed(1)} km from the restaurant)`
             : `Outside our ~${SERVICE_AREA.radiusKm} km service area (${distanceKm.toFixed(1)} km away) — delivery may not be available`}
         </div>
       )}

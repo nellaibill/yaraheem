@@ -3,17 +3,18 @@ import { SectionHeading } from '@/components/common/SectionHeading'
 import { Card, CardContent } from '@/components/ui/card'
 import { ContactForm } from '@/features/contact/components/ContactForm'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useShopIdentity } from '@/hooks/useShopIdentity'
 import { SITE } from '@/lib/constants'
-
-const CONTACT_DETAILS = [
-  { icon: MapPin, label: 'Address', value: SITE.address },
-  { icon: Phone, label: 'Phone', value: SITE.phone },
-  { icon: Mail, label: 'Email', value: SITE.email },
-  { icon: Clock, label: 'Hours', value: SITE.hours },
-]
 
 export default function ContactPage() {
   useDocumentTitle('Contact')
+  const shop = useShopIdentity()
+  const CONTACT_DETAILS = [
+    { icon: MapPin, label: 'Address', value: shop.address },
+    { icon: Phone, label: 'Phone', value: shop.phone },
+    { icon: Mail, label: 'Email', value: SITE.email },
+    { icon: Clock, label: 'Hours', value: SITE.hours },
+  ].filter((detail) => detail.value)
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">

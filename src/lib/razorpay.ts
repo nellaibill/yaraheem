@@ -4,6 +4,8 @@
  * dev/pilot runs without real credentials never load or touch this at all.
  */
 
+import { currentShopName } from '@/hooks/useShopIdentity'
+
 interface RazorpaySuccessResponse {
   razorpay_order_id: string
   razorpay_payment_id: string
@@ -69,10 +71,10 @@ export async function openRazorpayCheckout(options: {
       order_id: options.razorpayOrderId,
       amount: options.amountInPaise,
       currency: 'INR',
-      name: 'Ya Raheem Catering Services',
+      name: currentShopName(),
       description: 'Order payment',
       prefill: { name: options.customerName, contact: options.customerPhone },
-      theme: { color: '#7a1c2b' },
+      theme: { color: '#2f54eb' },
       handler: (response) => resolve(response),
       modal: { ondismiss: () => reject(new Error('Payment was cancelled.')) },
     })

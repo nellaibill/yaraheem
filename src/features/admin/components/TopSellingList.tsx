@@ -26,7 +26,7 @@ export function TopSellingList({ items }: { items: TopSellingItem[] }) {
                 initial={{ width: 0 }}
                 animate={{ width: `${(item.quantitySold / max) * 100}%` }}
                 transition={{ duration: 0.6, delay: index * 0.05 }}
-                className="bg-gold h-full rounded-full"
+                className="bg-primary h-full rounded-full"
               />
             </div>
           </div>

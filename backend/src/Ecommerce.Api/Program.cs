@@ -158,8 +158,8 @@ try
     // Demo customers, staff logins (all with a known password), sample orders and the "reset demo data" endpoint exist
     // only on development and demo installs. A restaurant's own server never has them unless Demo:SeedData is set.
     var demoData = app.Configuration.GetValue("Demo:SeedData", app.Environment.IsDevelopment());
-    // The starter menu and welcome coupons are Ya Raheem's own (names, prices and codes). Another restaurant's
-    // installed copy sets Seed:StarterData to false and starts with an empty menu. Demo installs always get them.
+    // The starter menu (common Indian dishes) and the welcome coupons are generic samples. A restaurant that wants
+    // to start with an empty menu sets Seed:StarterData to false. Demo installs always get them.
     var starterData = demoData || app.Configuration.GetValue("Seed:StarterData", true);
 
     app.UseExceptionHandler();

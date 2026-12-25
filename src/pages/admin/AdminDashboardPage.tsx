@@ -1,69 +1,81 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
+import { AlertCircle, Clock, IndianRupee, LayoutGrid, PackageX, Receipt, RefreshCw, ShoppingBag, Users } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Bike, ClipboardCheck, IndianRupee, PackageX, Receipt, TrendingUp, Users, UtensilsCrossed, XCircle } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { StatCard } from '@/features/admin/components/StatCard'
 import { DaySummaryWhatsApp } from '@/features/admin/components/DaySummaryWhatsApp'
 import { RevenueChart } from '@/features/admin/components/RevenueChart'
-import { OrdersChart } from '@/features/admin/components/OrdersChart'
 import { TopSellingList } from '@/features/admin/components/TopSellingList'
 import { KitchenQueue } from '@/features/admin/components/KitchenQueue'
 import { OrderTimeline } from '@/features/admin/components/OrderTimeline'
 import { QuickActions } from '@/features/admin/components/QuickActions'
+import { useAdminAuth } from '@/features/admin/hooks/useAdminAuth'
+import { useBillSettings } from '@/features/print/billPrint'
 import { ORDER_STATUS_META } from '@/features/tracking/lib/backendOrderStatus'
 import {
-  getAverageOrderValue,
   getKitchenQueue,
   getPendingOrdersCount,
-  getCompletedOrdersCount,
-  getCancelledOrdersCount,
   getPopularCombos,
   getRevenueByDay,
   getTodayOrders,
-  getTodayRevenue,
   getTopSellingItems,
 } from '@/features/admin/lib/backendAnalytics'
 import { fetchAdminOrders, updateAdminOrderStatus } from '@/lib/api/adminOrdersApi'
 import { fetchAdminCustomers } from '@/lib/api/adminCustomersApi'
-import { fetchAdminDeliveryPartners } from '@/lib/api/adminDeliveryApi'
-import { fetchAdminDineInSessions } from '@/lib/api/adminDineInApi'
+import { fetchAdminDineInSessions, fetchAdminTables } from '@/lib/api/adminDineInApi'
 import { ApiError } from '@/lib/api/client'
 import { useMenuData } from '@/features/menu/hooks/useMenuData'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { formatCurrency, cn } from '@/lib/utils'
-import type { BackendOrderStatus, CustomerSummaryDto, DeliveryPartnerDto, OrderDto, TableSessionDto } from '@/lib/api/types'
+import type { BackendOrderStatus, CustomerSummaryDto, DiningTableDto, OrderDto, TableSessionDto } from '@/lib/api/types'
+
+function isSameDay(a: Date, b: Date) {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+}
 
 function isToday(isoDate: string) {
-  const date = new Date(isoDate)
-  const now = new Date()
-  return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate()
+  return isSameDay(new Date(isoDate), new Date())
 }
 
 function errorMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : 'Something went wrong — please try again.'
 }
 
+const CANCELLED: BackendOrderStatus = 6
+
+function formatTime(value: string) {
+  return new Date(value).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
+}
+
+const TABLE_STYLE: Record<DiningTableDto['status'], { label: string; tile: string; dot: string }> = {
+  1: { label: 'Free', tile: 'border-border bg-card', dot: 'bg-emerald-500' },
+  2: { label: 'Busy', tile: 'border-primary/40 bg-primary/5', dot: 'bg-primary' },
+  3: { label: 'Needs cleaning', tile: 'border-amber-300 bg-amber-50', dot: 'bg-amber-500' },
+}
+
 export default function AdminDashboardPage() {
-  useDocumentTitle('Admin Dashboard')
+  useDocumentTitle('Dashboard')
+  const { admin } = useAdminAuth()
+  const { settings: billSettings, loaded: billSettingsLoaded } = useBillSettings()
   const { items: menuItems } = useMenuData()
   const [orders, setOrders] = useState<OrderDto[]>([])
   const [customers, setCustomers] = useState<CustomerSummaryDto[]>([])
-  const [partners, setPartners] = useState<DeliveryPartnerDto[]>([])
+  const [tables, setTables] = useState<DiningTableDto[]>([])
   const [dineInSessions, setDineInSessions] = useState<TableSessionDto[]>([])
   const [loading, setLoading] = useState(true)
   const [version, setVersion] = useState(0)
 
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
-    Promise.all([fetchAdminOrders({ pageSize: 100 }), fetchAdminCustomers(), fetchAdminDeliveryPartners(), fetchAdminDineInSessions()])
-      .then(([orderResult, customerResult, partnerResult, dineInResult]) => {
+    Promise.all([fetchAdminOrders({ pageSize: 100 }), fetchAdminCustomers(), fetchAdminTables(), fetchAdminDineInSessions()])
+      .then(([orderResult, customerResult, tableResult, dineInResult]) => {
         if (cancelled) return
         setOrders(orderResult.items)
         setCustomers(customerResult)
-        setPartners(partnerResult)
+        setTables(tableResult)
         setDineInSessions(dineInResult)
       })
       .catch((error) => {
@@ -81,19 +93,46 @@ export default function AdminDashboardPage() {
     setVersion((v) => v + 1)
   }
 
-  const todayOrders = getTodayOrders(orders)
-  const todayRevenue = getTodayRevenue(orders)
-  const avgOrderValue = getAverageOrderValue(orders)
-  const revenueByDay = getRevenueByDay(orders)
+  // Dine-in: bills closed today, tables in use now.
+  const billsToday = dineInSessions
+    .filter((s) => s.status === 3 && s.closedAt && isToday(s.closedAt))
+    .sort((a, b) => (b.closedAt ?? '').localeCompare(a.closedAt ?? ''))
+  const dineInSalesToday = billsToday.reduce((sum, s) => sum + s.total, 0)
+  const busyTables = tables.filter((t) => t.status === 2)
+  const runningOnTables = busyTables.reduce((sum, t) => sum + (t.runningTotal ?? 0), 0)
+  const waitingForBill = dineInSessions.filter((s) => s.status === 2).length
+
+  // Online and delivery: today's orders that were not cancelled.
+  const onlineToday = getTodayOrders(orders).filter((o) => o.status !== CANCELLED)
+  const onlineSalesToday = onlineToday.reduce((sum, o) => sum + o.total, 0)
+  const pendingOnline = getPendingOrdersCount(orders)
+
+  const salesToday = dineInSalesToday + onlineSalesToday
+  const billCount = billsToday.length + onlineToday.length
+
+  // Last 7 days: dine-in bills plus online orders.
+  const salesByDay = getRevenueByDay(orders.filter((o) => o.status !== CANCELLED)).map((day) => {
+    const date = new Date(day.date)
+    const dineIn = dineInSessions.filter((s) => s.status === 3 && s.closedAt && isSameDay(new Date(s.closedAt), date))
+    return {
+      ...day,
+      revenue: day.revenue + dineIn.reduce((sum, s) => sum + s.total, 0),
+      orderCount: day.orderCount + dineIn.length,
+    }
+  })
+
   const topSelling = getTopSellingItems(orders)
   const popularCombos = getPopularCombos(orders, menuItems)
   const kitchenQueue = getKitchenQueue(orders)
-  const activePartners = partners.filter((p) => p.status !== 3).length
   const recentOrders = orders.slice(0, 6)
-  const dineInRevenueToday = dineInSessions
-    .filter((s) => s.status === 3 && s.closedAt && isToday(s.closedAt))
-    .reduce((sum, s) => sum + s.total, 0)
-  const dineInActiveCount = dineInSessions.filter((s) => s.status !== 3).length
+
+  const missingDetails = billSettingsLoaded
+    ? [
+        !billSettings.shopName && "the restaurant's name",
+        !billSettings.address && 'the address',
+        !billSettings.phone && 'the phone number',
+      ].filter(Boolean)
+    : []
 
   async function handleKitchenAdvance(orderId: string, next: BackendOrderStatus) {
     try {
@@ -105,148 +144,258 @@ export default function AdminDashboardPage() {
     }
   }
 
-  if (loading) {
-    return <p className="text-muted-foreground py-12 text-center text-sm">Loading dashboard...</p>
-  }
+  const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-bold">Dashboard</h1>
-          <p className="text-muted-foreground text-sm">Overview of today's performance</p>
-        </div>
+    <div className="flex flex-col gap-4">
+      <div>
+        <h1 className="text-xl font-semibold">Welcome, {admin?.name ?? 'Admin'}</h1>
+        <p className="text-muted-foreground text-sm">{today}</p>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <QuickActions />
         <DaySummaryWhatsApp />
+        <Button variant="outline" size="sm" className="gap-1.5" onClick={refresh} aria-label="Refresh">
+          <RefreshCw className="size-3.5" />
+        </Button>
       </div>
 
-      <div>
-        <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-widest uppercase">
-          Online &amp; Delivery Orders
-        </p>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          <StatCard icon={IndianRupee} label="Online Orders Revenue (Today)" value={formatCurrency(todayRevenue)} accent="gold" />
-          <StatCard icon={Receipt} label="Today's Orders" value={String(todayOrders.length)} />
-          <StatCard icon={ClipboardCheck} label="Pending Orders" value={String(getPendingOrdersCount(orders))} accent="gold" />
-          <StatCard icon={Receipt} label="Completed Orders" value={String(getCompletedOrdersCount(orders))} />
-          <StatCard icon={XCircle} label="Cancelled Orders" value={String(getCancelledOrdersCount(orders))} />
-          <StatCard icon={Bike} label="Active Delivery Partners" value={String(activePartners)} accent="gold" />
-          <StatCard icon={Users} label="Total Customers" value={String(customers.length)} />
-          <StatCard icon={TrendingUp} label="Avg Order Value" value={formatCurrency(avgOrderValue)} />
-        </div>
-      </div>
-
-      <div>
-        <div className="mb-2 flex items-center justify-between">
-          <p className="text-muted-foreground text-xs font-semibold tracking-widest uppercase">Dine-In (Restaurant Floor)</p>
-          <Link to="/admin/dinein" className="text-primary text-xs font-medium hover:underline">
-            View all
-          </Link>
-        </div>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          <StatCard icon={IndianRupee} label="Dine-In Revenue (Today)" value={formatCurrency(dineInRevenueToday)} accent="gold" />
-          <StatCard icon={UtensilsCrossed} label="Tables Currently Active" value={String(dineInActiveCount)} />
-        </div>
-      </div>
-
-      <Card>
-        <CardContent className="p-5">
-          <h2 className="font-display mb-3 text-base font-semibold">Quick Actions</h2>
-          <QuickActions />
-        </CardContent>
-      </Card>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <CardContent className="p-5">
-            <h2 className="font-display mb-4 text-base font-semibold">Revenue — Last 7 Days</h2>
-            <RevenueChart data={revenueByDay} />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-5">
-            <h2 className="font-display mb-4 text-base font-semibold">Orders — Last 7 Days</h2>
-            <OrdersChart data={revenueByDay} />
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <CardContent className="p-5">
-            <h2 className="font-display mb-4 text-base font-semibold">Best Selling Menu</h2>
-            <TopSellingList items={topSelling} />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-5">
-            <h2 className="font-display mb-4 text-base font-semibold">Popular Combos</h2>
-            {popularCombos.length === 0 ? (
-              <p className="text-muted-foreground py-8 text-center text-sm">No combo orders yet.</p>
-            ) : (
-              <TopSellingList items={popularCombos} />
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <CardContent className="p-5">
-            <h2 className="font-display mb-4 flex items-center gap-2 text-base font-semibold">
-              <PackageX className="size-4" />
-              Kitchen Queue
-            </h2>
-            <KitchenQueue orders={kitchenQueue} onAdvance={handleKitchenAdvance} />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-5">
-            <h2 className="font-display mb-4 text-base font-semibold">Order Timeline</h2>
-            <OrderTimeline orders={orders} />
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardContent className="p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-base font-semibold">Recent Orders</h2>
-            <Link to="/admin/orders" className="text-primary text-sm font-medium hover:underline">
-              View all
-            </Link>
-          </div>
-          {recentOrders.length === 0 ? (
-            <p className="text-muted-foreground py-8 text-center text-sm">No orders yet.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-muted-foreground border-b text-left text-xs">
-                    <th className="pb-2 font-medium">Order</th>
-                    <th className="pb-2 font-medium">Customer</th>
-                    <th className="pb-2 font-medium">Status</th>
-                    <th className="pb-2 text-right font-medium">Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recentOrders.map((order) => (
-                    <tr key={order.id} className="border-b last:border-0">
-                      <td className="py-2.5 font-medium">#{order.orderNumber}</td>
-                      <td className="text-muted-foreground py-2.5">+91 {order.shippingAddress.phoneNumber}</td>
-                      <td className="py-2.5">
-                        <Badge variant="outline" className={cn('border', ORDER_STATUS_META[order.status].badgeClassName)}>
-                          {ORDER_STATUS_META[order.status].label}
-                        </Badge>
-                      </td>
-                      <td className="py-2.5 text-right font-medium">{formatCurrency(order.total)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+      {missingDetails.length > 0 && (
+        <Card className="border-amber-300 bg-amber-50">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="mt-0.5 size-5 shrink-0 text-amber-600" />
+              <div>
+                <p className="font-medium">Finish setting up the restaurant</p>
+                <p className="text-muted-foreground text-sm">
+                  Bills print these. Still to fill in: {missingDetails.join(', ')}.
+                </p>
+              </div>
             </div>
-          )}
-        </CardContent>
-      </Card>
+            <Button asChild size="sm">
+              <Link to="/admin/settings">Open bill settings</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {loading ? (
+        <p className="text-muted-foreground py-12 text-center text-sm">Loading dashboard...</p>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+            <StatCard
+              size="large"
+              icon={IndianRupee}
+              label="Sales today"
+              value={formatCurrency(salesToday)}
+              hint={`${billCount} bill${billCount === 1 ? '' : 's'} · dine-in ${formatCurrency(dineInSalesToday)} · online ${formatCurrency(onlineSalesToday)}`}
+            />
+            <div className="grid grid-cols-2 gap-4">
+              <StatCard
+                icon={LayoutGrid}
+                label="Tables busy"
+                value={`${busyTables.length} of ${tables.length}`}
+                hint={busyTables.length ? `${formatCurrency(runningOnTables)} running on open tables` : 'All tables free'}
+                to="/staff"
+              />
+              <StatCard
+                icon={Receipt}
+                label="Bills today"
+                value={String(billsToday.length)}
+                hint={billsToday.length ? `Average ${formatCurrency(dineInSalesToday / billsToday.length)}` : 'No dine-in bills yet'}
+                to="/admin/dinein"
+              />
+              <StatCard
+                icon={Clock}
+                label="Waiting for the bill"
+                value={String(waitingForBill)}
+                hint={waitingForBill ? 'Guests asked for the bill' : 'No one waiting'}
+                accent="gold"
+              />
+              <StatCard
+                icon={ShoppingBag}
+                label="Online orders today"
+                value={String(onlineToday.length)}
+                hint={pendingOnline ? `${pendingOnline} to accept or prepare` : 'Nothing pending'}
+                to="/admin/orders"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <Card>
+              <CardContent className="p-5">
+                <div className="mb-4 flex items-center justify-between">
+                  <h2 className="text-base font-semibold">Tables now</h2>
+                  <Link to="/staff" className="text-primary text-sm font-medium hover:underline">
+                    Waiter screen
+                  </Link>
+                </div>
+                {tables.length === 0 ? (
+                  <p className="text-muted-foreground py-8 text-center text-sm">No tables yet. Add them in Settings.</p>
+                ) : (
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                    {tables.map((table) => {
+                      const style = TABLE_STYLE[table.status]
+                      return (
+                        <div key={table.id} className={cn('rounded-lg border p-3', style.tile)}>
+                          <p className="text-sm font-semibold">{table.label}</p>
+                          <p className="text-muted-foreground mt-0.5 flex items-center gap-1 text-xs">
+                            <span className={cn('size-1.5 rounded-full', style.dot)} />
+                            {style.label}
+                          </p>
+                          <p className="mt-1 text-xs font-medium tabular-nums">
+                            {table.status === 2 && table.runningTotal != null ? formatCurrency(table.runningTotal) : ' '}
+                          </p>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-5">
+                <div className="mb-4 flex items-center justify-between">
+                  <h2 className="text-base font-semibold">Today's bills</h2>
+                  <Link to="/admin/dinein" className="text-primary text-sm font-medium hover:underline">
+                    All bills
+                  </Link>
+                </div>
+                {billsToday.length === 0 ? (
+                  <p className="text-muted-foreground py-8 text-center text-sm">No bills yet today.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="text-muted-foreground border-b text-left text-xs">
+                          <th className="pb-2 font-medium">Bill</th>
+                          <th className="pb-2 font-medium">Table</th>
+                          <th className="pb-2 font-medium">Time</th>
+                          <th className="pb-2 font-medium">Paid by</th>
+                          <th className="pb-2 text-right font-medium">Amount</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {billsToday.slice(0, 8).map((bill) => (
+                          <tr key={bill.id} className="border-b last:border-0">
+                            <td className="py-2 font-medium">{bill.billNumber ?? '—'}</td>
+                            <td className="text-muted-foreground py-2">{bill.tableLabel}</td>
+                            <td className="text-muted-foreground py-2">{bill.closedAt ? formatTime(bill.closedAt) : '—'}</td>
+                            <td className="text-muted-foreground py-2">
+                              {[...new Set(bill.payments.filter((p) => p.status === 2).map((p) => p.method))].join(' + ') ||
+                                bill.paymentMethod ||
+                                '—'}
+                            </td>
+                            <td className="py-2 text-right font-medium tabular-nums">{formatCurrency(bill.total)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <Card>
+              <CardContent className="p-5">
+                <h2 className="mb-4 text-base font-semibold">Sales, last 7 days</h2>
+                <RevenueChart data={salesByDay} />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-5">
+                <h2 className="mb-4 text-base font-semibold">Best selling online</h2>
+                <TopSellingList items={topSelling} />
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="mt-2 flex items-center justify-between">
+            <h2 className="text-base font-semibold">Online and delivery orders</h2>
+            <span className="text-muted-foreground flex items-center gap-1.5 text-sm">
+              <Users className="size-4" />
+              {customers.length} customer{customers.length === 1 ? '' : 's'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <Card>
+              <CardContent className="p-5">
+                <div className="mb-4 flex items-center justify-between">
+                  <h2 className="text-base font-semibold">Recent online orders</h2>
+                  <Link to="/admin/orders" className="text-primary text-sm font-medium hover:underline">
+                    View all
+                  </Link>
+                </div>
+                {recentOrders.length === 0 ? (
+                  <p className="text-muted-foreground py-8 text-center text-sm">No orders yet.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="text-muted-foreground border-b text-left text-xs">
+                          <th className="pb-2 font-medium">Order</th>
+                          <th className="pb-2 font-medium">Customer</th>
+                          <th className="pb-2 font-medium">Status</th>
+                          <th className="pb-2 text-right font-medium">Total</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {recentOrders.map((order) => (
+                          <tr key={order.id} className="border-b last:border-0">
+                            <td className="py-2.5 font-medium">#{order.orderNumber}</td>
+                            <td className="text-muted-foreground py-2.5">+91 {order.shippingAddress.phoneNumber}</td>
+                            <td className="py-2.5">
+                              <Badge variant="outline" className={cn('border', ORDER_STATUS_META[order.status].badgeClassName)}>
+                                {ORDER_STATUS_META[order.status].label}
+                              </Badge>
+                            </td>
+                            <td className="py-2.5 text-right font-medium tabular-nums">{formatCurrency(order.total)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-5">
+                <h2 className="mb-4 flex items-center gap-2 text-base font-semibold">
+                  <PackageX className="size-4" />
+                  Online kitchen queue
+                </h2>
+                <KitchenQueue orders={kitchenQueue} onAdvance={handleKitchenAdvance} />
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <Card>
+              <CardContent className="p-5">
+                <h2 className="mb-4 text-base font-semibold">Popular combos</h2>
+                {popularCombos.length === 0 ? (
+                  <p className="text-muted-foreground py-8 text-center text-sm">No combo orders yet.</p>
+                ) : (
+                  <TopSellingList items={popularCombos} />
+                )}
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-5">
+                <h2 className="mb-4 text-base font-semibold">Order timeline</h2>
+                <OrderTimeline orders={orders} />
+              </CardContent>
+            </Card>
+          </div>
+        </>
+      )}
     </div>
   )
 }

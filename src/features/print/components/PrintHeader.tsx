@@ -3,7 +3,7 @@ import { SITE } from '@/lib/constants'
 import { shopOf } from '@/features/print/billPrint'
 import type { BillSettingsDto } from '@/lib/api/types'
 
-/** A4 bill header: the shop's logo and details from the bill settings (this site's own until they are set). */
+/** A4 bill header: the shop's logo and details from the bill settings (neutral fallbacks until they are set). */
 export function PrintHeader({
   subtitle,
   settings,
@@ -16,7 +16,6 @@ export function PrintHeader({
   const shop = settings
     ? shopOf(settings)
     : { name: SITE.name, tagline: null, address: SITE.address, phone: SITE.phone, logo: null }
-  const ownDetails = !settings?.shopName
   return (
     <div className="flex items-start justify-between border-b-2 border-black pb-4">
       <div className="flex items-center gap-3">
@@ -30,11 +29,8 @@ export function PrintHeader({
         <div>
           <p className="font-display text-xl font-bold">{shop.name}</p>
           {shop.tagline && <p className="text-sm font-semibold text-gray-800">{shop.tagline}</p>}
-          <p className="text-xs text-gray-600">{shop.address}</p>
-          <p className="text-xs text-gray-600">
-            {shop.phone}
-            {ownDetails && ` · ${SITE.email}`}
-          </p>
+          {shop.address && <p className="text-xs text-gray-600">{shop.address}</p>}
+          {shop.phone && <p className="text-xs text-gray-600">{shop.phone}</p>}
         </div>
       </div>
       <div className="text-right">

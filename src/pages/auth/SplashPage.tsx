@@ -5,11 +5,12 @@ import { UtensilsCrossed } from 'lucide-react'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { readStorage } from '@/lib/storage'
 import { STORAGE_KEYS } from '@/lib/constants'
-import { SITE } from '@/lib/constants'
+import { useShopIdentity } from '@/hooks/useShopIdentity'
 
 export default function SplashPage() {
   const navigate = useNavigate()
   const { isAuthenticated } = useAuth()
+  const { name } = useShopIdentity()
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -29,7 +30,7 @@ export default function SplashPage() {
         initial={{ scale: 0.6, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        className="bg-gold text-gold-foreground flex size-24 items-center justify-center rounded-full shadow-xl"
+        className="bg-primary text-primary-foreground flex size-24 items-center justify-center rounded-2xl shadow-xl"
       >
         <UtensilsCrossed className="size-11" strokeWidth={1.75} />
       </motion.span>
@@ -38,8 +39,8 @@ export default function SplashPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.2 }}
       >
-        <h1 className="font-display text-3xl font-bold text-white">{SITE.shortName}</h1>
-        <p className="mt-1 text-sm tracking-[0.3em] text-white/60 uppercase">Catering</p>
+        <h1 className="font-display text-3xl font-bold text-white">{name}</h1>
+        <p className="mt-1 text-sm tracking-[0.3em] text-white/60 uppercase">Order online</p>
       </motion.div>
       <motion.div
         initial={{ opacity: 0 }}
@@ -50,7 +51,7 @@ export default function SplashPage() {
         {[0, 1, 2].map((i) => (
           <motion.span
             key={i}
-            className="bg-gold size-2 rounded-full"
+            className="bg-primary size-2 rounded-full"
             animate={{ opacity: [0.3, 1, 0.3] }}
             transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2 }}
           />

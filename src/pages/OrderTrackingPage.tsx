@@ -15,9 +15,10 @@ import { fetchOrder, fetchOrderTracking } from '@/lib/api/ordersApi'
 import type { OrderDto, OrderTrackingResponse } from '@/lib/api/types'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { formatCurrency } from '@/lib/utils'
-import { SITE } from '@/lib/constants'
+import { useShopIdentity } from '@/hooks/useShopIdentity'
 
 export default function OrderTrackingPage() {
+  const shop = useShopIdentity()
   const { id } = useParams()
   const { user } = useAuth()
   const [order, setOrder] = useState<OrderDto | null>(null)
@@ -108,13 +109,17 @@ export default function OrderTrackingPage() {
               {address.postalCode}
             </p>
             <Separator />
-            <h2 className="flex items-center gap-2 text-sm font-semibold">
-              <Phone className="size-4" />
-              Need Help?
-            </h2>
-            <a href={`tel:${SITE.phone}`} className="text-primary text-sm font-medium">
-              {SITE.phone}
-            </a>
+            {shop.phone && (
+              <>
+                <h2 className="flex items-center gap-2 text-sm font-semibold">
+                  <Phone className="size-4" />
+                  Need Help?
+                </h2>
+                <a href={`tel:${shop.phone}`} className="text-primary text-sm font-medium">
+                  {shop.phone}
+                </a>
+              </>
+            )}
           </CardContent>
         </Card>
 

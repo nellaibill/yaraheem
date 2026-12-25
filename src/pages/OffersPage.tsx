@@ -37,7 +37,7 @@ export default function OffersPage() {
             viewport={{ once: true, margin: '-40px' }}
             transition={{ duration: 0.35, delay: (index % 2) * 0.05 }}
           >
-            <Card className="from-maroon relative overflow-hidden bg-gradient-to-br to-[#3a0d18] text-white">
+            <Card className="from-maroon relative overflow-hidden bg-gradient-to-br to-[#16255a] text-white">
               <div className="bg-noise absolute inset-0 text-white/[0.05]" />
               <CardContent className="relative flex flex-col gap-3 p-6">
                 <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-white/60 uppercase">

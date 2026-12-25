@@ -6,17 +6,15 @@ import { SectionHeading } from '@/components/common/SectionHeading'
 import { DishVisual } from '@/components/common/DishVisual'
 import { MenuSectionStrip } from '@/features/menu/components/MenuSectionStrip'
 import { MenuCard } from '@/features/menu/components/MenuCard'
-import { TestimonialCard } from '@/features/testimonials/components/TestimonialCard'
 import { CateringPackageCard } from '@/features/catering/components/CateringPackageCard'
 import { MENU_CATEGORY_LABELS } from '@/features/menu/data/menuData'
 import { useMenuData } from '@/features/menu/hooks/useMenuData'
-import { testimonials } from '@/features/testimonials/data/testimonialsData'
 import { cateringPackages } from '@/features/catering/data/cateringData'
 import { galleryImages } from '@/features/gallery/data/galleryData'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useRestaurantSettings } from '@/hooks/useRestaurantSettings'
 import { HERO_BANNER_IMAGE } from '@/lib/foodImages'
-import { SITE } from '@/lib/constants'
+import { useShopIdentity } from '@/hooks/useShopIdentity'
 import { formatCurrency } from '@/lib/utils'
 import type { MenuCategory, MenuSectionKey } from '@/types'
 
@@ -24,37 +22,38 @@ const categoryList = Object.keys(MENU_CATEGORY_LABELS) as MenuCategory[]
 const galleryPreview = galleryImages.slice(0, 6)
 
 const STATS = [
-  { label: 'Years of Legacy', value: '15+' },
-  { label: 'Events Catered', value: '2,400+' },
-  { label: 'Guests Served Yearly', value: '80,000+' },
-  { label: 'Recipes Perfected', value: '60+' },
+  { label: 'Family seating', value: 'Dine-in' },
+  { label: 'Packed fresh', value: 'Takeaway' },
+  { label: 'Straight to your door', value: 'Delivery' },
+  { label: 'For parties and events', value: 'Catering' },
 ]
 
 const FEATURES = [
   {
     icon: ChefHat,
-    title: 'Authentic Dum Recipes',
-    description: 'Traditional South Tamil Nadu recipes passed down through generations of master chefs.',
+    title: 'Cooked to Order',
+    description: 'Every dish is made fresh in our kitchen when you order it.',
   },
   {
     icon: Clock,
-    title: 'Always On Time',
-    description: 'From intimate dinners to 500-plate weddings — we deliver punctually, every single time.',
+    title: 'Quick Service',
+    description: 'Orders go straight to the kitchen, so your food reaches you hot and on time.',
   },
   {
     icon: Users2,
-    title: 'Full-Service Staffing',
-    description: 'Trained service staff, live counters, and complete setup so you can enjoy your own event.',
+    title: 'Friendly Staff',
+    description: 'A team that takes care of your table, your order and your bill.',
   },
   {
     icon: Sparkles,
-    title: 'Premium Ingredients',
-    description: 'Seeraga samba rice, hand-ground spices, and fresh chicken sourced daily, every order.',
+    title: 'Fresh Ingredients',
+    description: 'Fresh vegetables, meat and spices, bought every day.',
   },
 ]
 
 export default function HomePage() {
-  useDocumentTitle('Premium Biryani & Catering')
+  useDocumentTitle('Home')
+  const shop = useShopIdentity()
   const navigate = useNavigate()
   const { items, sections } = useMenuData()
   const { settings } = useRestaurantSettings()
@@ -71,11 +70,11 @@ export default function HomePage() {
       <section className="relative overflow-hidden">
         <img
           src={HERO_BANNER_IMAGE}
-          alt="A South Tamil Nadu biryani feast"
+          alt="A table of freshly cooked dishes"
           className="absolute inset-0 h-full w-full object-cover"
           loading="eager"
         />
-        <div className="from-primary/95 via-primary/90 to-[#26060f]/95 absolute inset-0 bg-gradient-to-br" />
+        <div className="from-primary/95 via-primary/90 to-[#0b1430]/95 absolute inset-0 bg-gradient-to-br" />
         <div className="bg-noise absolute inset-0 text-white/[0.04]" />
         <div className="relative mx-auto flex max-w-7xl flex-col items-center gap-8 px-4 py-24 text-center sm:px-6 sm:py-32 lg:px-8">
           <motion.span
@@ -84,7 +83,7 @@ export default function HomePage() {
             transition={{ duration: 0.5 }}
             className="bg-gold/15 text-gold w-fit rounded-full px-4 py-1.5 text-xs font-semibold tracking-[0.2em] uppercase"
           >
-            South Tamil Nadu&rsquo;s Signature Biryani House
+            Dine-in &middot; Takeaway &middot; Home delivery
           </motion.span>
           <motion.h1
             initial={{ opacity: 0, y: 16 }}
@@ -92,7 +91,7 @@ export default function HomePage() {
             transition={{ duration: 0.6, delay: 0.1 }}
             className="max-w-3xl text-balance font-display text-4xl font-bold text-white sm:text-6xl"
           >
-            Authentic Biryani, Crafted for Every Celebration
+            {shop.name}
           </motion.h1>
           <motion.p
             initial={{ opacity: 0, y: 16 }}
@@ -100,8 +99,8 @@ export default function HomePage() {
             transition={{ duration: 0.6, delay: 0.2 }}
             className="max-w-xl text-balance text-white/75 sm:text-lg"
           >
-            {SITE.tagline} From Daily Specials to Midnight Fuel, Ya Raheem brings restaurant-grade
-            South Tamil Nadu biryani and chicken specials to your table.
+            {shop.tagline} Order online for home delivery or takeaway, or come in for a meal with family and
+            friends.
           </motion.p>
           <motion.div
             initial={{ opacity: 0, y: 16 }}
@@ -110,8 +109,8 @@ export default function HomePage() {
             className="flex flex-col gap-3 sm:flex-row"
           >
             <Button asChild size="lg" variant="gold" className="gap-2">
-              <Link to="/catering">
-                Book Catering <ArrowRight className="size-4" />
+              <Link to="/menu">
+                Order Online <ArrowRight className="size-4" />
               </Link>
             </Button>
             <Button
@@ -120,7 +119,7 @@ export default function HomePage() {
               variant="outline"
               className="border-white/30 bg-white/5 text-white hover:bg-white/15 hover:text-white"
             >
-              <Link to="/menu">Explore Menu</Link>
+              <Link to="/catering">Catering</Link>
             </Button>
           </motion.div>
         </div>
@@ -264,7 +263,7 @@ export default function HomePage() {
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-        <div className="from-maroon relative overflow-hidden rounded-2xl bg-gradient-to-r to-[#3a0d18] p-10 sm:p-16">
+        <div className="from-maroon relative overflow-hidden rounded-2xl bg-gradient-to-r to-[#16255a] p-10 sm:p-16">
           <div className="bg-noise absolute inset-0 text-white/[0.05]" />
           <div className="relative flex flex-col items-start gap-5 sm:max-w-lg">
             <span className="bg-gold/20 text-gold rounded-full px-3 py-1 text-xs font-semibold tracking-widest uppercase">
@@ -291,32 +290,10 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <SectionHeading
-            eyebrow="Testimonials"
-            title="Loved by Hosts Across South Tamil Nadu"
-            description="Real feedback from families, planners, and companies we've had the honor of serving."
-          />
-          <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {testimonials.slice(0, 4).map((testimonial) => (
-              <TestimonialCard key={testimonial.id} testimonial={testimonial} />
-            ))}
-          </div>
-          <div className="mt-10 flex justify-center">
-            <Button asChild variant="outline" size="lg" className="gap-2">
-              <Link to="/reviews">
-                View All Reviews <ArrowRight className="size-4" />
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </section>
-
       <section className="bg-secondary/40 py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
-            <SectionHeading eyebrow="Gallery" title="Moments We've Catered" align="left" className="mb-0" />
+            <SectionHeading eyebrow="Gallery" title="From Our Kitchen" align="left" className="mb-0" />
             <Link to="/gallery" className="text-primary hidden shrink-0 items-center gap-1 text-sm font-medium hover:underline sm:flex">
               View gallery <ArrowRight className="size-3.5" />
             </Link>
@@ -353,9 +330,9 @@ export default function HomePage() {
 
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
         <SectionHeading
-          eyebrow="Why Ya Raheem"
-          title="Catering Built for Peace of Mind"
-          description="We handle the kitchen, the counters, and the crew — you host the moment."
+          eyebrow={`Why ${shop.name}`}
+          title="Good Food, Served Right"
+          description="Fresh food, a clean kitchen and quick service, every day."
         />
         <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {FEATURES.map((feature) => (

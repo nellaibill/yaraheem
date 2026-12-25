@@ -24,7 +24,7 @@ const CATEGORY_ICON: Record<MenuCategory, LucideIcon> = {
 }
 
 const GRADIENTS = [
-  'from-maroon via-maroon/80 to-[#3a0d18]',
+  'from-maroon via-maroon/80 to-[#16255a]',
   'from-gold via-[#b8842a] to-maroon',
   'from-[#5c1a2c] via-maroon to-[#26080e]',
   'from-[#d8ac52] via-gold to-[#8a5a1e]',

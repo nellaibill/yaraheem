@@ -65,7 +65,7 @@ export function AddToCartButton({
             transition={{ duration: 0.18, ease: 'easeOut' }}
             onClick={handleAdd}
             className={cn(
-              'bg-gold text-gold-foreground relative flex w-full min-w-[6.5rem] items-center justify-center gap-1.5 overflow-hidden rounded-lg text-sm font-bold tracking-wide shadow-sm transition-transform active:scale-[0.96]',
+              'bg-primary text-primary-foreground relative flex w-full min-w-[6.5rem] items-center justify-center gap-1.5 overflow-hidden rounded-lg text-sm font-bold tracking-wide shadow-sm transition-transform active:scale-[0.96]',
               heightClass,
             )}
             aria-label={`Add ${itemName} to cart`}
@@ -91,7 +91,7 @@ export function AddToCartButton({
             exit={{ opacity: 0, scale: 0.92 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
             className={cn(
-              'bg-gold text-gold-foreground flex w-full min-w-[6.5rem] items-center justify-between rounded-lg text-sm font-bold shadow-sm',
+              'bg-primary text-primary-foreground flex w-full min-w-[6.5rem] items-center justify-between rounded-lg text-sm font-bold shadow-sm',
               heightClass,
             )}
           >

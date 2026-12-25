@@ -1,46 +1,81 @@
 import { useEffect, useState } from 'react'
-import { Outlet } from 'react-router-dom'
-import { Menu as MenuIcon } from 'lucide-react'
+import { Outlet, useNavigate } from 'react-router-dom'
+import { LogOut, Menu as MenuIcon, Store } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { Toaster } from '@/components/ui/sonner'
 import { AdminSidebar } from '@/components/layout/AdminSidebar'
 import { seedDemoDataIfNeeded } from '@/features/admin/lib/adminStore'
+import { useAdminAuth } from '@/features/admin/hooks/useAdminAuth'
+import { useShopIdentity } from '@/hooks/useShopIdentity'
 
+/** Back-office frame shared by every AllBizERP edition: dark left menu, white top bar, light grey page. */
 export function AdminLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const { admin, logout } = useAdminAuth()
+  const { name: shopName } = useShopIdentity()
+  const navigate = useNavigate()
 
   useEffect(() => {
     seedDemoDataIfNeeded()
   }, [])
 
+  function handleLogout() {
+    logout()
+    navigate('/admin/login', { replace: true })
+  }
+
+  const initial = (admin?.name ?? 'A').trim().charAt(0).toUpperCase()
+
   return (
-    <div className="bg-secondary/30 flex min-h-screen">
+    <div className="bg-background flex min-h-screen">
       <a
         href="#admin-main-content"
         className="bg-primary text-primary-foreground focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:px-4 focus:py-2 sr-only"
       >
         Skip to content
       </a>
-      <aside className="bg-card hidden w-64 shrink-0 border-r lg:block">
+      <aside className="bg-sidebar text-sidebar-foreground sticky top-0 hidden h-screen w-[232px] shrink-0 overflow-y-auto lg:block">
         <AdminSidebar />
       </aside>
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="w-64 p-0">
+        <SheetContent side="left" className="bg-sidebar text-sidebar-foreground w-[232px] border-0 p-0">
           <SheetTitle className="sr-only">Admin Navigation</SheetTitle>
           <AdminSidebar onNavigate={() => setMobileOpen(false)} />
         </SheetContent>
       </Sheet>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="bg-card flex h-16 items-center gap-3 border-b px-4 lg:hidden">
-          <Button variant="ghost" size="icon" onClick={() => setMobileOpen(true)} aria-label="Open admin menu">
-            <MenuIcon className="size-5" />
-          </Button>
-          <p className="font-display text-sm font-bold">Ya Raheem Admin</p>
+        <header className="bg-card sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b px-4">
+          <div className="flex min-w-0 items-center gap-2">
+            <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open admin menu">
+              <MenuIcon className="size-5" />
+            </Button>
+            <span className="text-muted-foreground flex min-w-0 items-center gap-2 text-sm">
+              <Store className="size-4 shrink-0" />
+              <span className="text-foreground truncate font-medium">{shopName}</span>
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            {admin && (
+              <span className="flex items-center gap-2">
+                <span className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-full text-sm font-semibold">
+                  {initial}
+                </span>
+                <span className="hidden leading-tight sm:block">
+                  <span className="block text-sm font-semibold">{admin.name}</span>
+                  <span className="text-muted-foreground block text-xs">Admin</span>
+                </span>
+              </span>
+            )}
+            <Button variant="ghost" size="sm" className="text-muted-foreground gap-1.5" onClick={handleLogout}>
+              <LogOut className="size-4" />
+              <span className="hidden sm:inline">Sign out</span>
+            </Button>
+          </div>
         </header>
-        <main id="admin-main-content" className="flex-1 p-4 sm:p-6 lg:p-8">
+        <main id="admin-main-content" className="flex-1 p-4 sm:p-6">
           <Outlet />
         </main>
       </div>

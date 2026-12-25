@@ -1,12 +1,15 @@
 import { MessageCircle } from 'lucide-react'
-import { SITE } from '@/lib/constants'
+import { useShopIdentity } from '@/hooks/useShopIdentity'
 
+/** Floating chat button; shown only when the restaurant's phone (Bill settings) is a WhatsApp-able mobile number. */
 export function WhatsAppButton() {
-  const message = encodeURIComponent("Hello Ya Raheem Catering, I'd like to know more about your services.")
+  const shop = useShopIdentity()
+  if (!shop.whatsapp) return null
+  const message = encodeURIComponent(`Hello ${shop.name}, I'd like to know more.`)
 
   return (
     <a
-      href={`https://wa.me/${SITE.whatsapp}?text=${message}`}
+      href={`https://wa.me/${shop.whatsapp}?text=${message}`}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat on WhatsApp"

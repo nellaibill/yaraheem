@@ -3,25 +3,28 @@ import { SectionHeading } from '@/components/common/SectionHeading'
 import { Card, CardContent } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useShopIdentity } from '@/hooks/useShopIdentity'
+import { useRestaurantSettings } from '@/hooks/useRestaurantSettings'
 import { SITE } from '@/lib/constants'
-
-const INFO_ROWS = [
-  { icon: MapPin, label: 'Address', value: SITE.address },
-  { icon: Clock, label: 'Operating Hours', value: SITE.hours },
-  { icon: Phone, label: 'Phone', value: SITE.phone },
-  { icon: Mail, label: 'Email', value: SITE.email },
-  { icon: Truck, label: 'Delivery Radius', value: 'Up to 12 km from our Tirunelveli kitchen' },
-  { icon: ShieldCheck, label: 'FSSAI License', value: '12345678901234 (mock, for demo purposes)' },
-]
 
 export default function RestaurantInfoPage() {
   useDocumentTitle('Restaurant Info')
+  const shop = useShopIdentity()
+  const { settings } = useRestaurantSettings()
+  const INFO_ROWS = [
+    { icon: MapPin, label: 'Address', value: shop.address },
+    { icon: Clock, label: 'Operating Hours', value: SITE.hours },
+    { icon: Phone, label: 'Phone', value: shop.phone },
+    { icon: Mail, label: 'Email', value: SITE.email },
+    { icon: Truck, label: 'Delivery Radius', value: `Up to ${settings.deliveryRadiusKm} km from the restaurant` },
+    { icon: ShieldCheck, label: 'FSSAI License', value: 'Printed on every bill' },
+  ].filter((row) => row.value)
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
       <SectionHeading
         eyebrow="Restaurant Info"
-        title="Everything About Ya Raheem"
+        title={`Everything About ${shop.name}`}
         description="Operational details, licensing, and how to reach us."
       />
 

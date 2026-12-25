@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
     'rounded-md px-3 py-2 text-sm font-medium transition-colors',
-    isActive ? 'bg-primary-foreground text-primary' : 'text-primary-foreground/80 hover:bg-primary-foreground/10',
+    isActive ? 'bg-sidebar-active text-white' : 'text-sidebar-foreground hover:bg-white/10 hover:text-white',
   )
 
 export function StaffLayout() {
@@ -27,19 +27,19 @@ export function StaffLayout() {
   }
 
   return (
-    <div className="bg-secondary/30 min-h-screen">
-      <header className="bg-primary text-primary-foreground sticky top-0 z-40">
+    <div className="bg-background min-h-screen">
+      <header className="bg-sidebar sticky top-0 z-40 text-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4">
           <div className="flex items-center gap-2.5">
-            <span className="bg-primary-foreground text-primary flex size-9 items-center justify-center rounded-full">
+            <span className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-lg">
               <UtensilsCrossed className="size-4.5" />
             </span>
             <div className="leading-none">
               <p className="text-sm font-semibold">{staff?.name}</p>
-              {staff && <p className="text-primary-foreground/70 mt-1 text-[11px]">{staff.email}</p>}
+              {staff && <p className="text-sidebar-foreground/80 mt-1 text-[11px]">{staff.roles.join(' · ')}</p>}
             </div>
           </div>
-          <Button variant="ghost" size="lg" className="text-primary-foreground hover:bg-primary-foreground/10 gap-1.5" onClick={handleLogout}>
+          <Button variant="ghost" size="lg" className="gap-1.5 text-white hover:bg-white/10 hover:text-white" onClick={handleLogout}>
             <LogOut className="size-4" />
             Logout
           </Button>

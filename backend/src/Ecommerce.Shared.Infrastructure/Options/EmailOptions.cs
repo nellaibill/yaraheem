@@ -10,6 +10,6 @@ public sealed class EmailOptions
     public string? SmtpUsername { get; set; }
     public string? SmtpPassword { get; set; }
     public bool UseSsl { get; set; } = true;
-    public string FromAddress { get; set; } = "no-reply@yaraheem.local";
-    public string FromName { get; set; } = "Ya Raheem";
+    public string FromAddress { get; set; } = "no-reply@allbizerp.local";
+    public string FromName { get; set; } = "AllBizERP Restaurant";
 }

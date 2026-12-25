@@ -205,7 +205,7 @@ public sealed class OrderService(
         // correctness issue, so both deliberately sit outside the transaction above.
         await cartService.ClearCartAsync(userId, cancellationToken);
         await SendOrderNotificationAsync(order.ShippingAddress.PhoneNumber,
-            $"Your Ya Raheem order #{order.OrderNumber} for {FormatInr(order.Total)} has been placed. We'll text you as it moves through the kitchen.",
+            $"Your order #{order.OrderNumber} for {FormatInr(order.Total)} has been placed. We'll text you as it moves through the kitchen.",
             cancellationToken);
 
         return new CheckoutResponse(order.Id, order.OrderNumber, paymentResult.Status, paymentResult.TransactionReference, paymentResult.GatewayKeyId);
@@ -283,7 +283,7 @@ public sealed class OrderService(
 
         if (StatusNotificationText.TryGetValue(order.Status, out var statusText))
         {
-            await SendOrderNotificationAsync(order.ShippingAddress.PhoneNumber, $"Your Ya Raheem order #{order.OrderNumber} {statusText}.", cancellationToken);
+            await SendOrderNotificationAsync(order.ShippingAddress.PhoneNumber, $"Your order #{order.OrderNumber} {statusText}.", cancellationToken);
         }
 
         return await GetByIdAsync(Guid.Empty, isAdmin: true, orderId, cancellationToken);

@@ -13,7 +13,7 @@ import {
   updateBillSettings,
 } from '@/lib/api/billSettingsApi'
 import { ApiError } from '@/lib/api/client'
-import { SITE } from '@/lib/constants'
+import { setShopSettings } from '@/hooks/useShopIdentity'
 import type { BillSettingsDto } from '@/lib/api/types'
 
 // The server takes logos up to about 300 KB; a bill logo needs far less.
@@ -80,7 +80,9 @@ export function BillSettingsCard() {
   async function save() {
     setSaving(true)
     try {
-      setSettings(await updateBillSettings(settings))
+      const saved = await updateBillSettings(settings)
+      setSettings(saved)
+      setShopSettings(saved)
       toast.success('Bill settings saved', { description: 'The next bill printed uses them.' })
     } catch (error) {
       toast.error('Could not save bill settings', {
@@ -111,7 +113,7 @@ export function BillSettingsCard() {
             <Input
               id="bill-shop"
               value={settings.shopName ?? ''}
-              placeholder={SITE.name}
+              placeholder="Your restaurant's name"
               maxLength={120}
               onChange={(e) => update('shopName', e.target.value)}
             />
@@ -130,7 +132,7 @@ export function BillSettingsCard() {
             <Input
               id="bill-address"
               value={settings.address ?? ''}
-              placeholder={SITE.address}
+              placeholder="Door no., street, town, PIN"
               maxLength={300}
               onChange={(e) => update('address', e.target.value)}
             />
@@ -140,7 +142,7 @@ export function BillSettingsCard() {
             <Input
               id="bill-phone"
               value={settings.phone ?? ''}
-              placeholder={SITE.phone}
+              placeholder="98765 43210"
               maxLength={60}
               onChange={(e) => update('phone', e.target.value)}
             />
@@ -234,7 +236,7 @@ export function BillSettingsCard() {
             rows={3}
             maxLength={500}
             value={settings.footerText ?? ''}
-            placeholder={`Thank you for dining with ${SITE.name}!`}
+            placeholder={`Thank you for dining with ${settings.shopName || 'us'}!`}
             onChange={(e) => update('footerText', e.target.value)}
           />
         </div>

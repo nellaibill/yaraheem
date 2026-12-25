@@ -16,19 +16,19 @@ export function DeliveryLayout() {
   }
 
   return (
-    <div className="bg-secondary/30 min-h-screen">
-      <header className="bg-primary text-primary-foreground sticky top-0 z-40">
+    <div className="bg-background min-h-screen">
+      <header className="bg-sidebar sticky top-0 z-40 text-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-4">
           <div className="flex items-center gap-2.5">
-            <span className="bg-primary-foreground text-primary flex size-9 items-center justify-center rounded-full">
+            <span className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-lg">
               <Bike className="size-4.5" />
             </span>
             <div className="leading-none">
               <p className="text-sm font-semibold">{partner?.name}</p>
-              {partner && <p className="text-primary-foreground/70 mt-1 text-[11px]">{partner.email}</p>}
+              {partner && <p className="text-sidebar-foreground/80 mt-1 text-[11px]">Delivery partner</p>}
             </div>
           </div>
-          <Button variant="ghost" size="sm" className="text-primary-foreground hover:bg-primary-foreground/10 gap-1.5" onClick={handleLogout}>
+          <Button variant="ghost" size="sm" className="gap-1.5 text-white hover:bg-white/10 hover:text-white" onClick={handleLogout}>
             <LogOut className="size-4" />
             Logout
           </Button>

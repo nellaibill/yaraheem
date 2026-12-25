@@ -12,11 +12,12 @@ import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { useCart } from '@/features/cart/hooks/useCart'
 import { formatCurrency } from '@/lib/utils'
-import { SITE } from '@/lib/constants'
+import { useShopIdentity } from '@/hooks/useShopIdentity'
 
 export function CartDrawer({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { lines, totalItems, totalPrice, setQuantity, removeItem, clear } = useCart()
   const navigate = useNavigate()
+  const shop = useShopIdentity()
 
   function handleCheckout() {
     onOpenChange(false)
@@ -24,12 +25,12 @@ export function CartDrawer({ open, onOpenChange }: { open: boolean; onOpenChange
   }
 
   function handleWhatsAppOrder() {
-    if (lines.length === 0) return
+    if (lines.length === 0 || !shop.whatsapp) return
     const summary = lines.map((line) => `${line.quantity}x ${line.item.name}`).join(', ')
     const message = encodeURIComponent(
-      `Hello Ya Raheem Catering, I'd like to place an order: ${summary}. Estimated total ${formatCurrency(totalPrice)}.`,
+      `Hello ${shop.name}, I'd like to place an order: ${summary}. Estimated total ${formatCurrency(totalPrice)}.`,
     )
-    window.open(`https://wa.me/${SITE.whatsapp}?text=${message}`, '_blank', 'noopener,noreferrer')
+    window.open(`https://wa.me/${shop.whatsapp}?text=${message}`, '_blank', 'noopener,noreferrer')
   }
 
   return (
@@ -37,7 +38,7 @@ export function CartDrawer({ open, onOpenChange }: { open: boolean; onOpenChange
       <SheetContent className="flex w-full flex-col sm:max-w-md">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
-            <ShoppingBag className="size-5 text-gold" />
+            <ShoppingBag className="text-primary size-5" />
             Your Order ({totalItems})
           </SheetTitle>
           <SheetDescription>Items are saved locally in your browser.</SheetDescription>
@@ -103,9 +104,11 @@ export function CartDrawer({ open, onOpenChange }: { open: boolean; onOpenChange
             <Button variant="gold" size="lg" className="w-full" onClick={handleCheckout}>
               Proceed to Checkout
             </Button>
-            <Button variant="outline" className="w-full" onClick={handleWhatsAppOrder}>
-              Order via WhatsApp instead
-            </Button>
+            {shop.whatsapp && (
+              <Button variant="outline" className="w-full" onClick={handleWhatsAppOrder}>
+                Order via WhatsApp instead
+              </Button>
+            )}
             <Button variant="ghost" className="w-full" onClick={clear}>
               Clear order
             </Button>

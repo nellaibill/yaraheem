@@ -3,7 +3,7 @@ import type { MenuItem, MenuSection } from '@/types'
 export const menuItems: MenuItem[] = [
   {
     id: 'chicken-biryani',
-    name: 'Nellai Chicken Biryani',
+    name: 'Chicken Biryani',
     description: 'Seeraga samba rice dum-cooked with bone-in chicken, our house masala, and fried onions — the everyday favorite.',
     price: 220,
     category: 'biryani',
@@ -263,11 +263,11 @@ export const menuItems: MenuItem[] = [
 export const MENU_CATEGORY_LABELS: Record<MenuItem['category'], string> = {
   biryani: 'Biryani',
   'rice-noodles': 'Rice & Noodles',
-  'chicken-specials': 'Chicken Specials',
-  'burgers-wraps': 'Burgers & Wraps',
-  'sides-breads': 'Sides & Breads',
-  beverages: 'Beverages',
-  combos: 'Combos & Packs',
+  'chicken-specials': 'Starters & Curries',
+  'burgers-wraps': 'Rolls & Burgers',
+  'sides-breads': 'Breads & Sides',
+  beverages: 'Drinks',
+  combos: 'Meals & Combos',
   desserts: 'Desserts',
 }
 
@@ -289,7 +289,7 @@ export const menuSections: MenuSection[] = [
   {
     key: 'friday',
     name: 'Friday Special',
-    tagline: 'Mandi and BBQ, only on Fridays',
+    tagline: 'Something special every Friday',
     bannerImageUrl: '',
     availableTime: 'Fridays Only · 11:00 AM – 11:00 PM',
     description: 'A weekly treat — Chicken Mandi and BBQ Chicken join the menu every Friday.',
@@ -318,7 +318,7 @@ export const menuSections: MenuSection[] = [
   },
   {
     key: 'midnight',
-    name: 'Midnight Fuel',
+    name: 'Late Night Menu',
     tagline: 'Late-night cravings, sorted',
     bannerImageUrl: '',
     availableTime: '10:00 PM – 2:00 AM',

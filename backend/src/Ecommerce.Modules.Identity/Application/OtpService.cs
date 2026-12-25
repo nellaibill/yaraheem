@@ -28,7 +28,7 @@ public sealed class OtpService(IdentityDbContext db, ISmsSender smsSender, IHost
 
         await smsSender.SendAsync(
             phoneNumber,
-            $"Your Ya Raheem OTP is {code}. It expires in {OtpExpiryMinutes} minutes. Do not share this code with anyone.",
+            $"Your OTP is {code}. It expires in {OtpExpiryMinutes} minutes. Do not share this code with anyone.",
             cancellationToken);
 
         return new RequestOtpResponse(environment.IsDevelopment() ? code : null);

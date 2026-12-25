@@ -134,7 +134,7 @@ public sealed class AuthService(
 
         await emailSender.SendAsync(
             user.Email,
-            "Reset your Ya Raheem password",
+            "Reset your password",
             $"Use this code to reset your password (expires in {PasswordResetTokenExpiryMinutes} minutes): {token}\n\n" +
             "If you didn't request this, you can ignore this email.",
             cancellationToken);

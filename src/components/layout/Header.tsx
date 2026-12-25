@@ -9,7 +9,8 @@ import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { UserMenu } from '@/components/layout/UserMenu'
 import { CartDrawer } from '@/features/cart/components/CartDrawer'
 import { useCart } from '@/features/cart/hooks/useCart'
-import { NAV_LINKS, PORTAL_LOGIN_LINK, SERVICE_AREA, SITE } from '@/lib/constants'
+import { NAV_LINKS, PORTAL_LOGIN_LINK, SERVICE_AREA } from '@/lib/constants'
+import { useShopIdentity } from '@/hooks/useShopIdentity'
 import { cn } from '@/lib/utils'
 
 export function Header() {
@@ -17,6 +18,7 @@ export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
   const { totalItems } = useCart()
+  const shop = useShopIdentity()
 
   useEffect(() => {
     function handleScroll() {
@@ -64,12 +66,14 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-1.5">
-          <a href={`tel:${SITE.phone}`} className="hidden md:block">
-            <Button variant="ghost" size="sm" className="gap-1.5">
-              <Phone className="size-4" />
-              {SITE.phone}
-            </Button>
-          </a>
+          {shop.phone && (
+            <a href={`tel:${shop.phone}`} className="hidden md:block">
+              <Button variant="ghost" size="sm" className="gap-1.5">
+                <Phone className="size-4" />
+                {shop.phone}
+              </Button>
+            </a>
+          )}
           <Button variant="ghost" size="icon" asChild aria-label="Search">
             <NavLink to="/search">
               <Search className="size-4.5" />

@@ -20,9 +20,9 @@ const FAQS = [
       'Absolutely. Every package is a starting point — swap dishes, add live counters, or scale portions. Mention your preferences in the inquiry form.',
   },
   {
-    question: 'Do you cater outside Tirunelveli?',
+    question: 'Do you cater outside our town?',
     answer:
-      'Yes, we service Tirunelveli, Thoothukudi, Tenkasi, Madurai, Kanyakumari, Ramanathapuram, Virudhunagar, and nearby districts for larger events. Share your location in the inquiry and we will confirm feasibility.',
+      'For larger events, yes. Share your location in the inquiry and we will confirm whether we can serve it.',
   },
   {
     question: 'Is a deposit required?',

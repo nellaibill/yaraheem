@@ -37,7 +37,7 @@ export default function AdminMenuPage() {
 
   useEffect(() => {
     const sectionParam = searchParams.get('section')
-    if (searchParams.get('new') === '1' && sectionParam && VALID_SECTIONS.has(sectionParam)) {
+    if (searchParams.get('new') === '1' && (!sectionParam || VALID_SECTIONS.has(sectionParam))) {
       setEditingItem(null)
       setFormOpen(true)
       setSearchParams({}, { replace: true })
