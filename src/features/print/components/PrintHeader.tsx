@@ -1,9 +1,12 @@
 import { UtensilsCrossed } from 'lucide-react'
-import { SITE } from '@/lib/constants'
+import { useShopIdentity } from '@/hooks/useShopIdentity'
 import { shopOf } from '@/features/print/billPrint'
 import type { BillSettingsDto } from '@/lib/api/types'
 
-/** A4 bill header: the shop's logo and details from the bill settings (neutral fallbacks until they are set). */
+/**
+ * A4 bill header: the shop's logo and details from the bill settings. Pages that pass no settings (the KOTs) get
+ * the restaurant's name, address and phone from the shared shop identity, so a KOT never says "Our Restaurant".
+ */
 export function PrintHeader({
   subtitle,
   settings,
@@ -13,9 +16,10 @@ export function PrintHeader({
   settings?: BillSettingsDto
   copyLabel?: string | null
 }) {
+  const identity = useShopIdentity()
   const shop = settings
     ? shopOf(settings)
-    : { name: SITE.name, tagline: null, address: SITE.address, phone: SITE.phone, logo: null }
+    : { name: identity.name, tagline: null, address: identity.address, phone: identity.phone, logo: null }
   return (
     <div className="flex items-start justify-between border-b-2 border-black pb-4">
       <div className="flex items-center gap-3">
