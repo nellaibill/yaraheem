@@ -6,11 +6,13 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAdminAuth } from '@/features/admin/hooks/useAdminAuth'
+import { useStaffAuth } from '@/features/staff/hooks/useStaffAuth'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 
 export default function AdminLoginPage() {
   useDocumentTitle('Admin Login')
   const { login, isAuthenticated } = useAdminAuth()
+  const staffAuth = useStaffAuth()
   const navigate = useNavigate()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -39,15 +41,16 @@ export default function AdminLoginPage() {
       return
     }
     setError('')
+    // Signed in to the billing screens too (Quick Bill in the admin menu), so the owner isn't asked again.
+    await staffAuth.login(username, password).catch(() => false)
     navigate('/admin', { replace: true })
   }
 
   return (
-    <div className="from-primary relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br via-[#16255a] to-[#0b1430] px-4 py-10">
-      <div className="bg-noise absolute inset-0 text-white/[0.04]" />
+    <div className="bg-muted/40 relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10">
       <Link
         to="/portal"
-        className="absolute top-6 left-6 z-10 flex items-center gap-1 text-sm font-medium text-white/70 hover:text-white"
+        className="absolute top-6 left-6 z-10 flex items-center gap-1 text-muted-foreground hover:text-foreground text-sm font-medium"
       >
         <ChevronLeft className="size-4" />
         Back to Portal Selection

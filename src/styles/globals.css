@@ -6,8 +6,8 @@
 :root {
   --radius: 0.5rem;
 
-  /* AllBizERP palette: brand blue on a light grey page with white cards, like the textile and mobile editions */
-  --background: #f5f6f8;
+  /* Palette: white cards on a light neutral page, one calm teal accent (blue felt too heavy for a counter screen) */
+  --background: #f7f8f8;
   --foreground: #1f2937;
 
   --card: #ffffff;
@@ -16,8 +16,8 @@
   --popover: #ffffff;
   --popover-foreground: #1f2937;
 
-  /* AllBizERP blue: primary brand colour */
-  --primary: #2f54eb;
+  /* Teal: buttons, links, the selected tab */
+  --primary: #0f766e;
   --primary-foreground: #ffffff;
 
   --secondary: #f1f3f6;
@@ -26,28 +26,28 @@
   --muted: #f1f3f6;
   --muted-foreground: #6b7280;
 
-  --accent: #eef1fd;
-  --accent-foreground: #1d39c4;
+  --accent: #ecfdf8;
+  --accent-foreground: #115e59;
 
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
 
   --border: #e5e7eb;
   --input: #d9dde3;
-  --ring: #2f54eb;
+  --ring: #0f766e;
 
   /* Amber highlight (ratings, small accents). The old names are kept so existing classes keep working. */
   --gold: #f59e0b;
   --gold-foreground: #1f2937;
-  /* Navy, as in the left menu */
-  --maroon: #0f1b3d;
+  /* Dark neutral for the few dark panels; the left menu is white */
+  --maroon: #1f2937;
   --maroon-foreground: #ffffff;
 
-  --sidebar: #0f1b3d;
-  --sidebar-foreground: #c8d0e6;
-  --sidebar-active: #2f54eb;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #4b5563;
+  --sidebar-active: #e6f4f2;
 
-  --chart-1: #2f54eb;
+  --chart-1: #0f766e;
   --chart-2: #13a8a8;
   --chart-3: #f59e0b;
   --chart-4: #722ed1;
@@ -64,8 +64,8 @@
   --popover: #111a2e;
   --popover-foreground: #e5e7eb;
 
-  --primary: #597ef7;
-  --primary-foreground: #ffffff;
+  --primary: #2dd4bf;
+  --primary-foreground: #042f2e;
 
   --secondary: #1e293b;
   --secondary-foreground: #e5e7eb;
@@ -73,24 +73,24 @@
   --muted: #172036;
   --muted-foreground: #9ca3af;
 
-  --accent: #1a2546;
-  --accent-foreground: #c7d2fe;
+  --accent: #11302d;
+  --accent-foreground: #99f6e4;
 
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
 
   --border: #243049;
   --input: #2c3a57;
-  --ring: #597ef7;
+  --ring: #2dd4bf;
 
   --gold: #fbbf24;
   --gold-foreground: #111827;
-  --maroon: #1d2b55;
+  --maroon: #1e293b;
   --maroon-foreground: #ffffff;
 
-  --sidebar: #0a1330;
-  --sidebar-foreground: #c8d0e6;
-  --sidebar-active: #597ef7;
+  --sidebar: #111a2e;
+  --sidebar-foreground: #cbd5e1;
+  --sidebar-active: #134e4a;
 }
 
 @theme inline {

@@ -407,6 +407,16 @@ export interface TableSessionDto {
   billedByName?: string | null
 }
 
+export type QuickBillPaymentMethod = 'Cash' | 'UPI' | 'Card'
+
+/** How a dine-in bill is worked out: the GST actually charged (0 without a GSTIN), whether menu prices include it. */
+export interface DineInBillingRatesDto {
+  taxRatePercent: number
+  pricesIncludeTax: boolean
+  serviceChargePercent: number
+  roundOffTotal: boolean
+}
+
 export type BillPaperSize = '80mm' | '58mm' | 'A4'
 
 /** How bills print, set in Admin → Settings. */

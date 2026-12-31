@@ -58,7 +58,7 @@ export function MockMapPicker({
         ref={boxRef}
         onClick={handleClick}
         className={cn(
-          'from-primary relative h-56 w-full overflow-hidden rounded-xl bg-gradient-to-br to-[#16255a]',
+          'from-primary relative h-56 w-full overflow-hidden rounded-xl bg-gradient-to-br to-[#134e4a]',
           editable && 'cursor-crosshair',
         )}
       >

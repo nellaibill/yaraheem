@@ -20,6 +20,14 @@ public sealed record FireRoundItemRequest(Guid ProductId, int Quantity);
 
 public sealed record FireRoundRequest(List<FireRoundItemRequest> Items);
 
+/// <summary>A counter or takeaway sale in one step: the dishes go to the kitchen, the payment is taken and the bill is
+/// made. No table. PaymentMethod is Cash, UPI or Card.</summary>
+public sealed record QuickBillRequest(List<FireRoundItemRequest> Items, string PaymentMethod);
+
+/// <summary>The rates a bill is worked out with (GST actually charged, whether menu prices include it, service charge,
+/// round off), so a screen can show the exact total before the bill is saved.</summary>
+public sealed record DineInBillingRatesDto(decimal TaxRatePercent, bool PricesIncludeTax, decimal ServiceChargePercent, bool RoundOffTotal);
+
 public sealed record DineInRoundItemDto(
     Guid Id,
     Guid ProductId,

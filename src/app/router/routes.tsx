@@ -61,6 +61,7 @@ const StaffLoginPage = lazy(() => import('@/pages/staff/StaffLoginPage'))
 const StaffTablesPage = lazy(() => import('@/pages/staff/StaffTablesPage'))
 const StaffTableSessionPage = lazy(() => import('@/pages/staff/StaffTableSessionPage'))
 const StaffKitchenQueuePage = lazy(() => import('@/pages/staff/StaffKitchenQueuePage'))
+const StaffQuickBillPage = lazy(() => import('@/pages/staff/StaffQuickBillPage'))
 
 const ErrorPage = lazy(() => import('@/pages/ErrorPage'))
 
@@ -134,6 +135,7 @@ const router = createBrowserRouter(
           ],
         },
         { path: '/portal', element: withSuspense(<PortalSelectionPage />) },
+        { path: '/signin', element: <Navigate to="/staff/login" replace /> },
         { path: '/admin/login', element: withSuspense(<AdminLoginPage />) },
         { path: '/admin/forgot-password', element: withSuspense(<AdminForgotPasswordPage />) },
         { path: '/admin/reset-password', element: withSuspense(<AdminResetPasswordPage />) },
@@ -184,6 +186,7 @@ const router = createBrowserRouter(
               element: <StaffLayout />,
               children: [
                 { index: true, element: <StaffIndexRoute /> },
+                { path: 'quick-bill', element: withSuspense(<StaffQuickBillPage />) },
                 { path: 'kitchen', element: withSuspense(<StaffKitchenQueuePage />) },
                 { path: 'sessions/:id', element: withSuspense(<StaffTableSessionPage />) },
               ],

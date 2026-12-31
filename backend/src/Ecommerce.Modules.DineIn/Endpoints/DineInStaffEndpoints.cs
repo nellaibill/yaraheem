@@ -1,11 +1,13 @@
 using Ecommerce.Modules.DineIn.Application;
 using Ecommerce.Modules.DineIn.Contracts;
+using Ecommerce.Modules.DineIn.Options;
 using Ecommerce.Shared.Infrastructure.Security;
 using Ecommerce.Shared.Kernel;
 using FluentValidation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Options;
 
 namespace Ecommerce.Modules.DineIn.Endpoints;
 
@@ -58,6 +60,25 @@ public static class DineInStaffEndpoints
             var result = await service.FireRoundAsync(sessionId, request, cancellationToken);
             return Results.Ok(ApiResponse<TableSessionDto>.SuccessResponse(result, "Round fired to the kitchen."));
         }).WithSummary("Fire a new round of items to the kitchen for this table's tab.");
+
+        group.MapGet("/billing-rates", (IOptions<DineInBillingOptions> options) =>
+        {
+            var o = options.Value;
+            return Results.Ok(ApiResponse<DineInBillingRatesDto>.SuccessResponse(
+                new DineInBillingRatesDto(o.EffectiveTaxRatePercent, o.PricesIncludeTax, o.ServiceChargePercent, o.RoundOffTotal)));
+        }).WithSummary("The rates a bill is worked out with, so the Quick Bill screen shows the total before the bill is saved.");
+
+        group.MapPost("/quick-bill", async (
+            QuickBillRequest request,
+            IValidator<QuickBillRequest> validator,
+            ITableSessionService service,
+            ICurrentUser currentUser,
+            CancellationToken cancellationToken) =>
+        {
+            await validator.ValidateAndThrowAsync(request, cancellationToken);
+            var result = await service.QuickBillAsync(currentUser.UserId!.Value, request, cancellationToken);
+            return Results.Ok(ApiResponse<TableSessionDto>.SuccessResponse(result, "Bill saved."));
+        }).WithSummary("Counter or takeaway sale in one step: the dishes go to the kitchen, the payment is recorded and the bill is made. No table.");
 
         group.MapPost("/sessions/{sessionId:guid}/request-bill", async (
             Guid sessionId,

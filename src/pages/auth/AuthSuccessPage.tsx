@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { CheckCircle2 } from 'lucide-react'
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import { CUSTOMER_HOME } from '@/lib/appMode'
 
 export default function AuthSuccessPage() {
   const navigate = useNavigate()
@@ -13,7 +14,7 @@ export default function AuthSuccessPage() {
       navigate('/login', { replace: true })
       return
     }
-    const timer = setTimeout(() => navigate('/', { replace: true }), 1600)
+    const timer = setTimeout(() => navigate(CUSTOMER_HOME, { replace: true }), 1600)
     return () => clearTimeout(timer)
   }, [isAuthenticated, navigate])
 
@@ -32,8 +33,8 @@ export default function AuthSuccessPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.25, duration: 0.4 }}
       >
-        <h1 className="font-display text-2xl font-bold text-white">Welcome, {user?.name}!</h1>
-        <p className="mt-1 text-sm text-white/70">You're all set. Taking you home...</p>
+        <h1 className="font-display text-2xl font-bold text-foreground">Welcome, {user?.name}!</h1>
+        <p className="mt-1 text-sm text-muted-foreground">You're all set. Taking you home...</p>
       </motion.div>
     </div>
   )

@@ -17,7 +17,7 @@ export function DeliveryLayout() {
 
   return (
     <div className="bg-background min-h-screen">
-      <header className="bg-sidebar sticky top-0 z-40 text-white">
+      <header className="bg-card sticky top-0 z-40 border-b">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-4">
           <div className="flex items-center gap-2.5">
             <span className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-lg">
@@ -25,10 +25,10 @@ export function DeliveryLayout() {
             </span>
             <div className="leading-none">
               <p className="text-sm font-semibold">{partner?.name}</p>
-              {partner && <p className="text-sidebar-foreground/80 mt-1 text-[11px]">Delivery partner</p>}
+              {partner && <p className="text-muted-foreground mt-1 text-[11px]">Delivery partner</p>}
             </div>
           </div>
-          <Button variant="ghost" size="sm" className="gap-1.5 text-white hover:bg-white/10 hover:text-white" onClick={handleLogout}>
+          <Button variant="ghost" size="sm" className="text-muted-foreground gap-1.5" onClick={handleLogout}>
             <LogOut className="size-4" />
             Logout
           </Button>

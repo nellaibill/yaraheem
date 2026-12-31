@@ -24,7 +24,7 @@ const CATEGORY_ICON: Record<MenuCategory, LucideIcon> = {
 }
 
 const GRADIENTS = [
-  'from-maroon via-maroon/80 to-[#16255a]',
+  'from-maroon via-maroon/80 to-[#134e4a]',
   'from-gold via-[#b8842a] to-maroon',
   'from-[#5c1a2c] via-maroon to-[#26080e]',
   'from-[#d8ac52] via-gold to-[#8a5a1e]',
@@ -47,7 +47,8 @@ export function DishVisual({
   className?: string
   iconClassName?: string
 }) {
-  const Icon = category ? CATEGORY_ICON[category] : ChefHat
+  // A section the owner made (not one of the starter ones) has no icon of its own: use the chef hat.
+  const Icon = (category && CATEGORY_ICON[category]) || ChefHat
   const gradient = GRADIENTS[hashToIndex(seed, GRADIENTS.length)]
 
   return (

@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/hooks/useAuth'
 import { readStorage } from '@/lib/storage'
 import { STORAGE_KEYS } from '@/lib/constants'
 import { useShopIdentity } from '@/hooks/useShopIdentity'
+import { CUSTOMER_HOME } from '@/lib/appMode'
 
 export default function SplashPage() {
   const navigate = useNavigate()
@@ -15,7 +16,7 @@ export default function SplashPage() {
   useEffect(() => {
     const timer = setTimeout(() => {
       if (isAuthenticated) {
-        navigate('/', { replace: true })
+        navigate(CUSTOMER_HOME, { replace: true })
         return
       }
       const seenWelcome = readStorage(STORAGE_KEYS.authSeenWelcome, false)
@@ -39,8 +40,8 @@ export default function SplashPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.2 }}
       >
-        <h1 className="font-display text-3xl font-bold text-white">{name}</h1>
-        <p className="mt-1 text-sm tracking-[0.3em] text-white/60 uppercase">Order online</p>
+        <h1 className="font-display text-3xl font-bold text-foreground">{name}</h1>
+        <p className="mt-1 text-sm tracking-[0.3em] text-muted-foreground uppercase">Order online</p>
       </motion.div>
       <motion.div
         initial={{ opacity: 0 }}

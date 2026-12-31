@@ -43,6 +43,22 @@ public sealed class FireRoundRequestValidator : AbstractValidator<FireRoundReque
     }
 }
 
+public sealed class QuickBillRequestValidator : AbstractValidator<QuickBillRequest>
+{
+    public static readonly string[] PaymentMethods = ["Cash", "UPI", "Card"];
+
+    public QuickBillRequestValidator()
+    {
+        RuleFor(x => x.Items).NotEmpty().WithMessage("Add at least one dish.");
+        RuleForEach(x => x.Items).ChildRules(item =>
+        {
+            item.RuleFor(i => i.ProductId).NotEmpty();
+            item.RuleFor(i => i.Quantity).GreaterThan(0);
+        });
+        RuleFor(x => x.PaymentMethod).Must(m => PaymentMethods.Contains(m)).WithMessage("Pay by Cash, UPI or Card.");
+    }
+}
+
 public sealed class ApplySessionDiscountRequestValidator : AbstractValidator<ApplySessionDiscountRequest>
 {
     public ApplySessionDiscountRequestValidator()

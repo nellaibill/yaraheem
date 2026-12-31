@@ -33,7 +33,7 @@ const PORTALS = [
       { label: 'View Reports', icon: BarChart3 },
     ],
     to: '/admin/login',
-    gradient: 'from-primary via-primary to-[#0b1430]',
+    gradient: 'from-primary via-primary to-[#134e4a]',
   },
   {
     key: 'delivery',

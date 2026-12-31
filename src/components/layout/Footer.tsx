@@ -9,7 +9,7 @@ export function Footer() {
   const shop = useShopIdentity()
   const hasSocial = Boolean(SITE.social.instagram || SITE.social.facebook)
   return (
-    <footer className="bg-sidebar text-primary-foreground mt-24">
+    <footer className="bg-maroon text-primary-foreground mt-24">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-5">
           <div className="md:col-span-2 lg:col-span-1">

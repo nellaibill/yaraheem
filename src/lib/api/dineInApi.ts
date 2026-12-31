@@ -1,5 +1,13 @@
 import { staffApiGet, staffApiPost } from '@/lib/api/staffClient'
-import type { CreateDineInPaymentResponse, DineInRoundPrintDto, DiningTableDto, KitchenRoundDto, TableSessionDto } from '@/lib/api/types'
+import type {
+  CreateDineInPaymentResponse,
+  DineInBillingRatesDto,
+  DineInRoundPrintDto,
+  DiningTableDto,
+  KitchenRoundDto,
+  QuickBillPaymentMethod,
+  TableSessionDto,
+} from '@/lib/api/types'
 
 export function fetchTables(): Promise<DiningTableDto[]> {
   return staffApiGet<DiningTableDto[]>('/api/staff/dinein/tables')
@@ -19,6 +27,15 @@ export function fetchTableSession(sessionId: string): Promise<TableSessionDto> {
 
 export function fireRound(sessionId: string, items: { productId: string; quantity: number }[]): Promise<TableSessionDto> {
   return staffApiPost<TableSessionDto>(`/api/staff/dinein/sessions/${sessionId}/rounds`, { items })
+}
+
+/** Counter / takeaway sale in one step: kitchen ticket, payment and GST bill. Returns the closed bill. */
+export function quickBill(items: { productId: string; quantity: number }[], paymentMethod: QuickBillPaymentMethod): Promise<TableSessionDto> {
+  return staffApiPost<TableSessionDto>('/api/staff/dinein/quick-bill', { items, paymentMethod })
+}
+
+export function fetchBillingRates(): Promise<DineInBillingRatesDto> {
+  return staffApiGet<DineInBillingRatesDto>('/api/staff/dinein/billing-rates')
 }
 
 export function cancelRound(sessionId: string, roundId: string): Promise<TableSessionDto> {

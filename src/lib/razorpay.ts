@@ -74,7 +74,7 @@ export async function openRazorpayCheckout(options: {
       name: currentShopName(),
       description: 'Order payment',
       prefill: { name: options.customerName, contact: options.customerPhone },
-      theme: { color: '#2f54eb' },
+      theme: { color: '#0f766e' },
       handler: (response) => resolve(response),
       modal: { ondismiss: () => reject(new Error('Payment was cancelled.')) },
     })

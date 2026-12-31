@@ -1,112 +1,167 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { ChevronLeft, Lock, Mail, UtensilsCrossed } from 'lucide-react'
+import { ChefHat, Lock, Mail, ReceiptText, Store, UtensilsCrossed } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useStaffAuth } from '@/features/staff/hooks/useStaffAuth'
+import { useAdminAuth } from '@/features/admin/hooks/useAdminAuth'
+import { getStaffSession } from '@/lib/api/staffClient'
+import { fetchDemoLogins, type DemoLogin } from '@/lib/api/demoApi'
+import { staffStartPath } from '@/lib/appMode'
+import { PRODUCT } from '@/lib/constants'
+import { useShopIdentity } from '@/hooks/useShopIdentity'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 
+const DEMO_ICONS: Record<string, typeof Store> = { Admin: Store, Waiter: ReceiptText, Kitchen: ChefHat }
+
+/**
+ * The one sign-in for the restaurant's people: owner, cashier, waiter and kitchen. Email and password, no OTP.
+ * An owner (Admin) is signed in to the admin pages too, so the whole app opens with one sign-in.
+ * On a demo install, one-tap demo buttons sit below the form.
+ */
 export default function StaffLoginPage() {
-  const { login, isAuthenticated } = useStaffAuth()
+  useDocumentTitle('Sign in')
+  const { login, isAuthenticated, staff } = useStaffAuth()
+  const adminAuth = useAdminAuth()
+  const { name: shopName } = useShopIdentity()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [demoLogins, setDemoLogins] = useState<DemoLogin[]>([])
 
-  if (isAuthenticated) {
-    return <Navigate to="/staff" replace />
+  useEffect(() => {
+    void fetchDemoLogins().then(setDemoLogins)
+  }, [])
+
+  if (isAuthenticated && !submitting) {
+    return <Navigate to={staffStartPath(staff?.roles ?? [])} replace />
   }
 
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault()
-    if (!email.trim() || !password.trim()) {
-      setError('Please enter both your email and password')
-      return
-    }
+  async function signIn(signInEmail: string, signInPassword: string) {
     setSubmitting(true)
     setError('')
-    let success = false
     try {
-      success = await login(email.trim(), password)
+      const success = await login(signInEmail, signInPassword)
+      if (!success) {
+        setError('Email or password is incorrect')
+        return
+      }
+      const roles = getStaffSession()?.user.roles ?? []
+      if (roles.includes('Admin')) {
+        // The admin pages keep their own session: sign in there too, so the owner isn't asked again.
+        await adminAuth.login(signInEmail, signInPassword).catch(() => false)
+      }
+      navigate(staffStartPath(roles), { replace: true })
     } catch (e) {
       // The licence refused the login or this device: its message says why and who to call.
-      setSubmitting(false)
       setError(e instanceof Error ? e.message : 'Could not sign in')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    if (!email.trim() || !password.trim()) {
+      setError('Enter your email and password')
       return
     }
-    setSubmitting(false)
-    if (!success) {
-      setError('Email or password is incorrect')
-      return
-    }
-    navigate('/staff', { replace: true })
+    void signIn(email.trim(), password)
   }
 
   return (
-    <div className="from-primary relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br via-[#16255a] to-[#0b1430] px-4 py-10">
-      <div className="bg-noise absolute inset-0 text-white/[0.04]" />
-      <Link
-        to="/portal"
-        className="absolute top-6 left-6 z-10 flex items-center gap-1 text-sm font-medium text-white/70 hover:text-white"
-      >
-        <ChevronLeft className="size-4" />
-        Back to Portal Selection
-      </Link>
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="bg-card relative z-10 w-full max-w-sm rounded-2xl p-8 shadow-xl"
-      >
+    <div className="bg-muted/40 flex min-h-screen flex-col items-center justify-center px-4 py-10">
+      <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <span className="bg-primary text-primary-foreground flex size-12 items-center justify-center rounded-full">
+          <span className="bg-primary text-primary-foreground flex size-12 items-center justify-center rounded-xl">
             <UtensilsCrossed className="size-5.5" />
           </span>
-          <h1 className="font-display text-2xl font-bold">Floor Staff Login</h1>
-          <p className="text-muted-foreground text-sm">Enter your registered email</p>
+          <div>
+            <h1 className="text-2xl font-bold">{shopName || PRODUCT.name}</h1>
+            <p className="text-muted-foreground mt-1 text-sm">Sign in to start billing</p>
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="grid gap-4">
-          <div className="grid gap-1.5">
-            <Label htmlFor="staff-email">Email</Label>
-            <div className="relative">
-              <Mail className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-              <Input
-                id="staff-email"
-                type="email"
-                autoFocus
-                placeholder="Email address"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="pl-9"
-              />
+        <div className="bg-card rounded-2xl border p-6 shadow-sm">
+          <form onSubmit={handleSubmit} className="grid gap-4">
+            <div className="grid gap-1.5">
+              <Label htmlFor="staff-email">Email</Label>
+              <div className="relative">
+                <Mail className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+                <Input
+                  id="staff-email"
+                  type="email"
+                  autoFocus
+                  autoComplete="username"
+                  placeholder="Email address"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="h-11 pl-9"
+                />
+              </div>
             </div>
-          </div>
 
-          <div className="grid gap-1.5">
-            <Label htmlFor="staff-password">Password</Label>
-            <div className="relative">
-              <Lock className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-              <Input
-                id="staff-password"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="pl-9"
-              />
+            <div className="grid gap-1.5">
+              <Label htmlFor="staff-password">Password</Label>
+              <div className="relative">
+                <Lock className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+                <Input
+                  id="staff-password"
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="h-11 pl-9"
+                />
+              </div>
             </div>
-          </div>
-          {error && <p className="text-destructive text-xs">{error}</p>}
+            {error && <p className="text-destructive text-sm">{error}</p>}
 
-          <Button type="submit" variant="gold" size="lg" className="mt-2 gap-2" disabled={submitting}>
-            <UtensilsCrossed className="size-4" />
-            {submitting ? 'Signing in…' : 'Login'}
-          </Button>
-        </form>
-      </motion.div>
+            <Button type="submit" size="lg" className="mt-1 h-11" disabled={submitting}>
+              {submitting ? 'Signing in…' : 'Sign in'}
+            </Button>
+            <Link to="/admin/forgot-password" className="text-muted-foreground text-center text-xs hover:underline">
+              Forgot password?
+            </Link>
+          </form>
+
+          {demoLogins.length > 0 && (
+            <div className="mt-6 border-t pt-5">
+              <p className="mb-3 text-center text-sm font-medium">Try the demo: one tap, no password</p>
+              <div className="grid gap-2">
+                {demoLogins.map((demo) => {
+                  const Icon = DEMO_ICONS[demo.role] ?? Store
+                  return (
+                    <Button
+                      key={demo.email}
+                      type="button"
+                      variant="outline"
+                      size="lg"
+                      className="h-11 justify-start gap-3"
+                      disabled={submitting}
+                      onClick={() => void signIn(demo.email, demo.password)}
+                    >
+                      <Icon className="text-primary size-4.5" />
+                      {demo.label}
+                    </Button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <p className="text-muted-foreground mt-6 text-center text-xs">
+          Delivery partner or customer?{' '}
+          <Link to="/portal" className="text-primary font-medium hover:underline">
+            Other sign-ins
+          </Link>
+        </p>
+      </div>
     </div>
   )
 }

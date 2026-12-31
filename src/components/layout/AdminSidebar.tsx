@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   LayoutGrid,
   Receipt,
+  ReceiptText,
   Settings,
   Tag,
   UtensilsCrossed,
@@ -16,11 +17,13 @@ import {
 } from 'lucide-react'
 import { PRODUCT } from '@/lib/constants'
 import { useShopIdentity } from '@/hooks/useShopIdentity'
+import { CUSTOMER_HOME } from '@/lib/appMode'
 import { cn } from '@/lib/utils'
 import { pathFeatures, useFeature } from '@/lib/licence'
 
-/** Dine-in first: tables and bills are what a restaurant runs on every day. */
+/** Billing first: the counter bill and the tables are what a restaurant runs on every day. */
 const ADMIN_NAV = [
+  { label: 'Quick Bill', to: '/staff/quick-bill', icon: ReceiptText },
   { label: 'Dashboard', to: '/admin', end: true, icon: LayoutDashboard },
   { label: 'Tables & Bills', to: '/admin/dinein', icon: LayoutGrid },
   { label: 'Menu', to: '/admin/menu', icon: UtensilsCrossed },
@@ -46,8 +49,8 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
           <UtensilsCrossed className="size-4.5" />
         </span>
         <div className="min-w-0 leading-tight">
-          <p className="truncate text-[15px] font-bold text-white">{PRODUCT.name}</p>
-          <p className="text-sidebar-foreground/70 truncate text-xs">{shopName}</p>
+          <p className="text-foreground truncate text-[15px] font-bold">{PRODUCT.name}</p>
+          <p className="text-muted-foreground truncate text-xs">{shopName}</p>
         </div>
       </div>
       <nav className="flex-1 space-y-0.5 px-2 py-3">
@@ -61,8 +64,8 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
               cn(
                 'flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors',
                 isActive
-                  ? 'bg-sidebar-active font-medium text-white'
-                  : 'text-sidebar-foreground hover:bg-white/10 hover:text-white',
+                  ? 'bg-primary/10 text-primary font-medium'
+                  : 'text-sidebar-foreground hover:bg-muted hover:text-foreground',
               )
             }
           >
@@ -71,10 +74,10 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
           </NavLink>
         ))}
       </nav>
-      <div className="border-t border-white/10 p-4">
+      <div className="border-t p-4">
         <NavLink
-          to="/"
-          className="text-sidebar-foreground/70 flex items-center gap-1.5 text-xs font-medium hover:text-white"
+          to={CUSTOMER_HOME}
+          className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-xs font-medium"
         >
           <ExternalLink className="size-3.5" />
           Customer ordering site

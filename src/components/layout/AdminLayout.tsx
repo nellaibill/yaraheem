@@ -8,12 +8,15 @@ import { AdminSidebar } from '@/components/layout/AdminSidebar'
 import { LicenceBanner } from '@/components/LicenceBanner'
 import { seedDemoDataIfNeeded } from '@/features/admin/lib/adminStore'
 import { useAdminAuth } from '@/features/admin/hooks/useAdminAuth'
+import { useStaffAuth } from '@/features/staff/hooks/useStaffAuth'
+import { SIGN_IN_PATH } from '@/lib/appMode'
 import { useShopIdentity } from '@/hooks/useShopIdentity'
 
-/** Back-office frame shared by every AllBizERP edition: dark left menu, white top bar, light grey page. */
+/** Back-office frame: white left menu, white top bar, light grey page. */
 export function AdminLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const { admin, logout } = useAdminAuth()
+  const staffAuth = useStaffAuth()
   const { name: shopName } = useShopIdentity()
   const navigate = useNavigate()
 
@@ -22,8 +25,10 @@ export function AdminLayout() {
   }, [])
 
   function handleLogout() {
+    // One sign-in opened the admin pages and the billing screens: sign out of both.
     logout()
-    navigate('/admin/login', { replace: true })
+    staffAuth.logout()
+    navigate(SIGN_IN_PATH, { replace: true })
   }
 
   const initial = (admin?.name ?? 'A').trim().charAt(0).toUpperCase()
@@ -36,7 +41,7 @@ export function AdminLayout() {
       >
         Skip to content
       </a>
-      <aside className="bg-sidebar text-sidebar-foreground sticky top-0 hidden h-screen w-[232px] shrink-0 overflow-y-auto lg:block">
+      <aside className="bg-sidebar text-sidebar-foreground border-r sticky top-0 hidden h-screen w-[232px] shrink-0 overflow-y-auto lg:block">
         <AdminSidebar />
       </aside>
 

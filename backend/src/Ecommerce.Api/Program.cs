@@ -260,6 +260,11 @@ try
 
         if (demoData)
         {
+            // A tiffin counter's menu (Idli, Dosa, Tea…) with pictures, to show quick billing on a demo.
+            await CatalogSeeder.SeedTiffinDemoAsync(
+                services.GetRequiredService<CatalogDbContext>(),
+                services.GetRequiredService<InventoryDbContext>());
+
             await OrdersSeeder.SeedAsync(
                 services.GetRequiredService<OrdersDbContext>(),
                 services.GetRequiredService<IdentityDbContext>(),

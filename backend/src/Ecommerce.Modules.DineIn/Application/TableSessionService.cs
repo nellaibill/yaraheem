@@ -24,10 +24,20 @@ public sealed class TableSessionService(
     IdentityDbContext identityDb,
     ICurrentUser currentUser) : ITableSessionService
 {
+    /// <summary>
+    /// Quick bills (counter and takeaway sales) are kept as bills of this hidden "table", made the first time one is
+    /// needed. It never shows on the table grid and is never Occupied, so any number of tills can bill at once.
+    /// </summary>
+    public const string QuickBillTableLabel = "Quick Bill";
+
+    private static bool IsQuickBillLabel(string label) =>
+        string.Equals(label.Trim(), QuickBillTableLabel, StringComparison.OrdinalIgnoreCase);
 
     public async Task<List<DiningTableDto>> GetTablesAsync(CancellationToken cancellationToken)
     {
-        var tables = await db.DiningTables.AsNoTracking().OrderBy(t => t.Label).ToListAsync(cancellationToken);
+        var tables = await db.DiningTables.AsNoTracking()
+            .Where(t => t.Label != QuickBillTableLabel)
+            .OrderBy(t => t.Label).ToListAsync(cancellationToken);
 
         var activeSessions = await db.TableSessions.AsNoTracking()
             .Where(s => s.Status != TableSessionStatus.Closed)
@@ -45,6 +55,11 @@ public sealed class TableSessionService(
 
     public async Task<DiningTableDto> CreateTableAsync(CreateDiningTableRequest request, CancellationToken cancellationToken)
     {
+        if (IsQuickBillLabel(request.Label))
+        {
+            throw new ConflictException($"\"{QuickBillTableLabel}\" is kept for counter bills: give the table another name.");
+        }
+
         var table = new DiningTable { Label = request.Label.Trim(), Capacity = request.Capacity };
         db.DiningTables.Add(table);
         await db.SaveChangesAsync(cancellationToken);
@@ -56,6 +71,11 @@ public sealed class TableSessionService(
     {
         var table = await db.DiningTables.FirstOrDefaultAsync(t => t.Id == tableId, cancellationToken)
                     ?? throw new NotFoundException("DiningTable", tableId);
+
+        if (IsQuickBillLabel(request.Label) || IsQuickBillLabel(table.Label))
+        {
+            throw new ConflictException($"\"{QuickBillTableLabel}\" is kept for counter bills: give the table another name.");
+        }
 
         table.Label = request.Label.Trim();
         table.Capacity = request.Capacity;
@@ -87,6 +107,11 @@ public sealed class TableSessionService(
     {
         var table = await db.DiningTables.FirstOrDefaultAsync(t => t.Id == tableId, cancellationToken)
                     ?? throw new NotFoundException("DiningTable", tableId);
+
+        if (IsQuickBillLabel(table.Label))
+        {
+            throw new ConflictException("Counter bills are made on the Quick Bill screen, not as a table.");
+        }
 
         if (table.Status != DiningTableStatus.Available)
         {
@@ -169,6 +194,130 @@ public sealed class TableSessionService(
         await auditLog.LogAsync("DineInRound.Fired", "TableSession", sessionId.ToString(), $"Round {nextRoundNumber}, {request.Items.Count} item line(s)", cancellationToken);
 
         return await BuildSessionDtoAsync(sessionId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Counter or takeaway sale in one step, the way a tiffin counter works: dishes, payment, bill. The dishes go to the
+    /// kitchen screen as one ticket under the bill's token, the payment is recorded as paid, and the GST bill number is
+    /// given. Either all of it is saved or none of it: if the bill can't be saved the stock taken for it is put back.
+    /// </summary>
+    public async Task<TableSessionDto> QuickBillAsync(Guid userId, QuickBillRequest request, CancellationToken cancellationToken)
+    {
+        if (request.Items.Count == 0)
+        {
+            throw new ConflictException("Add at least one dish.");
+        }
+
+        var productIds = request.Items.Select(i => i.ProductId).Distinct().ToList();
+        var products = await catalogDb.Products.AsNoTracking()
+            .Include(p => p.Category)
+            .Where(p => productIds.Contains(p.Id) && p.IsActive)
+            .ToDictionaryAsync(p => p.Id, cancellationToken);
+
+        var missing = productIds.Where(id => !products.ContainsKey(id)).ToList();
+        if (missing.Count > 0)
+        {
+            throw new NotFoundException("Product", string.Join(", ", missing));
+        }
+
+        var counter = await GetQuickBillTableAsync(cancellationToken);
+        var session = new TableSession { TableId = counter.Id, OpenedByUserId = userId, GuestCount = 1 };
+
+        // Stock first: "Not enough left" stops the sale before anything is saved.
+        var quantities = request.Items
+            .GroupBy(i => i.ProductId)
+            .ToDictionary(g => g.Key, g => g.Sum(i => i.Quantity));
+        await inventoryService.ValidateAndDeductForSaleAsync(quantities, $"QuickBill-{session.Id}", cancellationToken,
+            products.ToDictionary(p => p.Key, p => p.Value.Name));
+
+        try
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+            var now = DateTimeOffset.UtcNow;
+            session.TokenNumber = await DineInNumbers.NextTokenAsync(db, now, cancellationToken);
+
+            var round = new DineInRound { TableSessionId = session.Id, RoundNumber = 1, FiredAt = now };
+            foreach (var item in request.Items)
+            {
+                var product = products[item.ProductId];
+                round.Items.Add(new DineInRoundItem
+                {
+                    DineInRoundId = round.Id,
+                    ProductId = product.Id,
+                    ProductName = product.Name,
+                    Quantity = item.Quantity,
+                    UnitPrice = product.Price,
+                    CategoryName = product.Category?.Name,
+                });
+            }
+            session.Rounds.Add(round);
+
+            var breakdown = ComputeBillBreakdown(session);
+            session.Payments.Add(new DineInPayment
+            {
+                TableSessionId = session.Id,
+                Label = "Full bill",
+                Amount = breakdown.Total,
+                Method = request.PaymentMethod,
+                Status = DineInPaymentStatus.Paid,
+                PaidAt = now,
+            });
+
+            session.BillNumber = await DineInNumbers.NextBillNumberAsync(db, now, cancellationToken);
+            session.Status = TableSessionStatus.Closed;
+            session.PaymentMethod = request.PaymentMethod;
+            session.Subtotal = breakdown.Subtotal;
+            session.TaxAmount = breakdown.TaxAmount;
+            session.ServiceChargeAmount = breakdown.ServiceChargeAmount;
+            session.RoundOffAmount = breakdown.RoundOffAmount;
+            session.PricesIncludeTax = breakdown.PricesIncludeTax;
+            session.TotalAmount = breakdown.Total;
+            session.ClosedAt = now;
+            await StampBillerAsync(session, cancellationToken);
+
+            db.TableSessions.Add(session);
+            await db.SaveChangesAsync(cancellationToken);
+            await tx.CommitAsync(cancellationToken);
+        }
+        catch
+        {
+            // The bill was not saved: put back the stock taken for it.
+            foreach (var (productId, quantity) in quantities)
+            {
+                await inventoryService.AdjustAsync(
+                    new AdjustInventoryRequest(productId, quantity, InventoryTransactionType.Adjustment, $"QuickBill-Undo-{session.Id}"),
+                    CancellationToken.None);
+            }
+            throw;
+        }
+
+        await auditLog.LogAsync("TableSession.QuickBill", "TableSession", session.Id.ToString(),
+            $"Bill {session.BillNumber}, token {session.TokenNumber}, {request.PaymentMethod}, total {session.TotalAmount:C}", cancellationToken);
+
+        return await BuildSessionDtoAsync(session.Id, cancellationToken);
+    }
+
+    private async Task<DiningTable> GetQuickBillTableAsync(CancellationToken cancellationToken)
+    {
+        var counter = await db.DiningTables.FirstOrDefaultAsync(t => t.Label == QuickBillTableLabel, cancellationToken);
+        if (counter is not null)
+        {
+            return counter;
+        }
+
+        counter = new DiningTable { Label = QuickBillTableLabel, Capacity = 1 };
+        db.DiningTables.Add(counter);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return counter;
+        }
+        catch (DbUpdateException)
+        {
+            // Another till made it at the same moment (the label is unique): use that one.
+            db.Entry(counter).State = EntityState.Detached;
+            return await db.DiningTables.FirstAsync(t => t.Label == QuickBillTableLabel, cancellationToken);
+        }
     }
 
     public async Task<TableSessionDto> RequestBillAsync(Guid sessionId, CancellationToken cancellationToken)
@@ -599,9 +748,19 @@ public sealed class TableSessionService(
             .Select(s => s.Id)
             .ToListAsync(cancellationToken);
 
+        // Quick bills are paid and closed at once, but their dishes still have to be cooked: the kitchen sees them until
+        // it marks them Ready (the counter hands them over by token). Only the last 12 hours, so old tickets don't linger.
+        var quickBillSince = DateTimeOffset.UtcNow.AddHours(-12);
+        var quickBillSessionIds = await db.TableSessions.AsNoTracking()
+            .Where(s => s.Status == TableSessionStatus.Closed && s.CreatedAt >= quickBillSince)
+            .Join(db.DiningTables.Where(t => t.Label == QuickBillTableLabel), s => s.TableId, t => t.Id, (s, _) => s.Id)
+            .ToListAsync(cancellationToken);
+        var quickBillCooking = new[] { DineInRoundStatus.Fired, DineInRoundStatus.Preparing };
+
         var rounds = await db.DineInRounds.AsNoTracking()
             .Include(r => r.Items)
-            .Where(r => activeStatuses.Contains(r.Status) && openSessionIds.Contains(r.TableSessionId))
+            .Where(r => (activeStatuses.Contains(r.Status) && openSessionIds.Contains(r.TableSessionId))
+                        || (quickBillCooking.Contains(r.Status) && quickBillSessionIds.Contains(r.TableSessionId)))
             .OrderBy(r => r.FiredAt)
             .ToListAsync(cancellationToken);
 
@@ -621,7 +780,7 @@ public sealed class TableSessionService(
         {
             var session = sessions[r.TableSessionId];
             var table = tables[session.TableId];
-            return ToKitchenDto(r, session.Id, table.Label);
+            return ToKitchenDto(r, session.Id, KitchenLabel(table, session));
         }).ToList();
     }
 
@@ -648,7 +807,7 @@ public sealed class TableSessionService(
         var session = await db.TableSessions.AsNoTracking().FirstAsync(s => s.Id == round.TableSessionId, cancellationToken);
         var table = await db.DiningTables.AsNoTracking().FirstAsync(t => t.Id == session.TableId, cancellationToken);
 
-        return ToKitchenDto(round, session.Id, table.Label);
+        return ToKitchenDto(round, session.Id, KitchenLabel(table, session));
     }
 
     public async Task<TableSessionDto> MarkRoundServedAsync(Guid sessionId, Guid roundId, CancellationToken cancellationToken)
@@ -668,6 +827,10 @@ public sealed class TableSessionService(
 
         return await BuildSessionDtoAsync(sessionId, cancellationToken);
     }
+
+    /// <summary>A table's name, or for a quick bill its token, which the counter calls out when the food is ready.</summary>
+    private static string KitchenLabel(DiningTable table, TableSession session) =>
+        IsQuickBillLabel(table.Label) && session.TokenNumber is { } token ? $"Token {token} · Quick Bill" : table.Label;
 
     private static KitchenRoundDto ToKitchenDto(DineInRound round, Guid sessionId, string tableLabel)
     {

@@ -6,8 +6,7 @@ export function AuthLayout() {
   const location = useLocation()
 
   return (
-    <div className="from-primary relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br via-[#16255a] to-[#0b1430] px-4 py-10">
-      <div className="bg-noise absolute inset-0 text-white/[0.04]" />
+    <div className="bg-muted/40 relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10">
       <div className="bg-gold/10 absolute -top-24 -right-24 size-72 rounded-full blur-3xl" />
       <div className="bg-gold/10 absolute -bottom-24 -left-24 size-72 rounded-full blur-3xl" />
 

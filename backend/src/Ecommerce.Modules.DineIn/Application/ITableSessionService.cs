@@ -12,6 +12,7 @@ public interface ITableSessionService
     Task<TableSessionDto> OpenSessionAsync(Guid tableId, Guid waiterUserId, OpenTableSessionRequest request, CancellationToken cancellationToken);
     Task<TableSessionDto> GetSessionAsync(Guid sessionId, CancellationToken cancellationToken);
     Task<TableSessionDto> FireRoundAsync(Guid sessionId, FireRoundRequest request, CancellationToken cancellationToken);
+    Task<TableSessionDto> QuickBillAsync(Guid userId, QuickBillRequest request, CancellationToken cancellationToken);
     Task<TableSessionDto> RequestBillAsync(Guid sessionId, CancellationToken cancellationToken);
     Task<TableSessionDto> CloseSessionAsync(Guid sessionId, CancellationToken cancellationToken);
     Task<TableSessionDto> CancelRoundAsync(Guid sessionId, Guid roundId, CancellationToken cancellationToken);

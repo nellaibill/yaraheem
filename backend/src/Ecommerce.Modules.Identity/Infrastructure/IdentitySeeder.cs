@@ -9,6 +9,12 @@ namespace Ecommerce.Modules.Identity.Infrastructure;
 
 public static class IdentitySeeder
 {
+    /// <summary>The known password of every demo account (demo and development installs only).</summary>
+    public const string DemoPassword = "Admin@123";
+
+    /// <summary>A demo owner account with the Admin role, so a demo can be opened with one tap.</summary>
+    public const string DemoAdminEmail = "demo-admin@ecommerce.local";
+
     public static async Task SeedAsync(IdentityDbContext db, IPasswordHasher passwordHasher, IOptions<AdminSeedOptions> adminSeedOptions, ILogger logger, bool demoData = false, CancellationToken cancellationToken = default)
     {
         var roles = new[] { Role.WellKnown.Admin, Role.WellKnown.Customer, Role.WellKnown.DeliveryPartner, Role.WellKnown.Waiter, Role.WellKnown.Kitchen };
@@ -57,6 +63,21 @@ public static class IdentitySeeder
         if (!demoData)
         {
             return;
+        }
+
+        if (!await db.Users.AnyAsync(u => u.Email == DemoAdminEmail, cancellationToken))
+        {
+            var adminRole = await db.Roles.FirstAsync(r => r.NormalizedName == Role.WellKnown.Admin.ToUpperInvariant(), cancellationToken);
+            var demoAdmin = new User
+            {
+                Email = DemoAdminEmail,
+                PasswordHash = passwordHasher.Hash(DemoPassword),
+                FirstName = "Demo",
+                LastName = "Owner",
+            };
+            demoAdmin.UserRoles.Add(new UserRole { UserId = demoAdmin.Id, RoleId = adminRole.Id });
+            db.Users.Add(demoAdmin);
+            await db.SaveChangesAsync(cancellationToken);
         }
 
         var customerRole = await db.Roles.FirstAsync(r => r.NormalizedName == Role.WellKnown.Customer.ToUpperInvariant(), cancellationToken);

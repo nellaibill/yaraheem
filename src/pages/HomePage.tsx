@@ -74,7 +74,7 @@ export default function HomePage() {
           className="absolute inset-0 h-full w-full object-cover"
           loading="eager"
         />
-        <div className="from-primary/95 via-primary/90 to-[#0b1430]/95 absolute inset-0 bg-gradient-to-br" />
+        <div className="from-primary/95 via-primary/90 to-[#0f2f2c]/95 absolute inset-0 bg-gradient-to-br" />
         <div className="bg-noise absolute inset-0 text-white/[0.04]" />
         <div className="relative mx-auto flex max-w-7xl flex-col items-center gap-8 px-4 py-24 text-center sm:px-6 sm:py-32 lg:px-8">
           <motion.span
@@ -263,7 +263,7 @@ export default function HomePage() {
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-        <div className="from-maroon relative overflow-hidden rounded-2xl bg-gradient-to-r to-[#16255a] p-10 sm:p-16">
+        <div className="from-maroon relative overflow-hidden rounded-2xl bg-gradient-to-r to-[#134e4a] p-10 sm:p-16">
           <div className="bg-noise absolute inset-0 text-white/[0.05]" />
           <div className="relative flex flex-col items-start gap-5 sm:max-w-lg">
             <span className="bg-gold/20 text-gold rounded-full px-3 py-1 text-xs font-semibold tracking-widest uppercase">

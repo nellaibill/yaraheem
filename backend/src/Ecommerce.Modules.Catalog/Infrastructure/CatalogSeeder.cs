@@ -119,6 +119,54 @@ public static class CatalogSeeder
             70m, "desserts", false, null),
     ];
 
+    // Demo installs only: a South Indian tiffin counter's menu, to show quick billing (tap Idli, Dosa, Tea, pay).
+    // The pictures are simple drawings served by the app itself (wwwroot/images/dishes), so they show offline too.
+    private static readonly ProductSeed[] TiffinDemo =
+    [
+        new("tiffin-idli", "Idli (2 pcs)", "Steamed rice cakes with sambar and chutney.", 30m, "tiffin", true, "/images/dishes/idli.svg"),
+        new("tiffin-plain-dosa", "Plain Dosa", "Thin crisp dosa with sambar and chutney.", 40m, "tiffin", true, "/images/dishes/dosa.svg"),
+        new("tiffin-masala-dosa", "Masala Dosa", "Dosa with potato masala inside.", 60m, "tiffin", true, "/images/dishes/masala-dosa.svg"),
+        new("tiffin-medu-vada", "Medu Vada (2 pcs)", "Crisp urad dal vada with chutney.", 30m, "tiffin", false, "/images/dishes/vada.svg"),
+        new("tiffin-ven-pongal", "Ven Pongal", "Rice and moong dal with pepper, cumin and ghee.", 50m, "tiffin", false, "/images/dishes/pongal.svg"),
+        new("tiffin-poori-masala", "Poori Masala", "Two pooris with potato masala.", 50m, "tiffin", false, "/images/dishes/poori.svg"),
+        new("tiffin-rava-upma", "Rava Upma", "Semolina upma with vegetables.", 35m, "tiffin", false, "/images/dishes/upma.svg"),
+        new("tiffin-tea", "Tea", "Hot milk tea.", 12m, "tiffin", false, "/images/dishes/tea.svg"),
+        new("tiffin-coffee", "Coffee", "Hot filter coffee in a tumbler.", 15m, "tiffin", false, "/images/dishes/coffee.svg"),
+    ];
+
+    /// <summary>Adds the demo "Tiffin &amp; Tea" section, first on the menu, once. Demo and development installs only.</summary>
+    public static async Task SeedTiffinDemoAsync(CatalogDbContext catalogDb, InventoryDbContext inventoryDb, CancellationToken cancellationToken = default)
+    {
+        if (await catalogDb.Categories.AnyAsync(c => c.Slug == "tiffin", cancellationToken))
+        {
+            return;
+        }
+
+        var category = new Category { Name = "Tiffin & Tea", Slug = "tiffin", DisplayOrder = 0 };
+        catalogDb.Categories.Add(category);
+        await catalogDb.SaveChangesAsync(cancellationToken);
+
+        var products = TiffinDemo
+            .Select(p => new Product
+            {
+                Name = p.Name,
+                Slug = p.Id,
+                Description = p.Description,
+                Sku = $"DISH-{p.Id.ToUpperInvariant()}",
+                Price = p.Price,
+                ThumbnailUrl = p.ImageUrl,
+                CategoryId = category.Id,
+                IsFeatured = p.IsFeatured,
+                IsPublished = true,
+            })
+            .ToList();
+        catalogDb.Products.AddRange(products);
+        await catalogDb.SaveChangesAsync(cancellationToken);
+
+        inventoryDb.InventoryItems.AddRange(products.Select(p => new InventoryItem { ProductId = p.Id, QuantityOnHand = 100 }));
+        await inventoryDb.SaveChangesAsync(cancellationToken);
+    }
+
     public static async Task SeedAsync(CatalogDbContext catalogDb, InventoryDbContext inventoryDb, CancellationToken cancellationToken = default)
     {
         if (await catalogDb.Categories.AnyAsync(cancellationToken))

@@ -46,9 +46,8 @@ export default function AdminResetPasswordPage() {
   }
 
   return (
-    <div className="from-primary relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br via-[#16255a] to-[#0b1430] px-4 py-10">
-      <div className="bg-noise absolute inset-0 text-white/[0.04]" />
-      <Link to="/admin/login" className="absolute top-6 left-6 z-10 flex items-center gap-1 text-sm font-medium text-white/70 hover:text-white">
+    <div className="bg-muted/40 relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10">
+      <Link to="/admin/login" className="absolute top-6 left-6 z-10 flex items-center gap-1 text-muted-foreground hover:text-foreground text-sm font-medium">
         <ChevronLeft className="size-4" />
         Back to Login
       </Link>

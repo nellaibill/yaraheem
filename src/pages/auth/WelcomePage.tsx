@@ -56,8 +56,8 @@ export default function WelcomePage() {
               <Active.icon className="size-9" strokeWidth={1.5} />
             </span>
             <div>
-              <h2 className="font-display text-2xl font-bold text-white">{Active.title}</h2>
-              <p className="mt-2 max-w-xs text-sm text-white/70">{Active.description}</p>
+              <h2 className="font-display text-2xl font-bold text-foreground">{Active.title}</h2>
+              <p className="mt-2 max-w-xs text-sm text-muted-foreground">{Active.description}</p>
             </div>
           </motion.div>
         </AnimatePresence>
@@ -70,7 +70,7 @@ export default function WelcomePage() {
             onClick={() => setSlide(i)}
             aria-label={`Go to slide ${i + 1}`}
             className={`h-1.5 rounded-full transition-all ${
-              i === slide ? 'bg-gold w-6' : 'w-1.5 bg-white/30'
+              i === slide ? 'bg-gold w-6' : 'w-1.5 bg-foreground/20'
             }`}
           />
         ))}
