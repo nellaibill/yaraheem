@@ -8,12 +8,16 @@ import { useStaffAuth } from '@/features/staff/hooks/useStaffAuth'
 import { useAdminAuth } from '@/features/admin/hooks/useAdminAuth'
 import { getStaffSession } from '@/lib/api/staffClient'
 import { fetchDemoLogins, type DemoLogin } from '@/lib/api/demoApi'
-import { staffStartPath } from '@/lib/appMode'
+import { CUSTOMER_SITE, staffStartPath } from '@/lib/appMode'
 import { PRODUCT } from '@/lib/constants'
 import { useShopIdentity } from '@/hooks/useShopIdentity'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 
-const DEMO_ICONS: Record<string, typeof Store> = { Admin: Store, Waiter: ReceiptText, Kitchen: ChefHat }
+const DEMO_ICONS: Record<string, typeof Store> = {
+  Admin: Store,
+  Waiter: ReceiptText,
+  Kitchen: ChefHat,
+}
 
 /**
  * The one sign-in for the restaurant's people: owner, cashier, waiter and kitchen. Email and password, no OTP.
@@ -73,24 +77,24 @@ export default function StaffLoginPage() {
   }
 
   return (
-    <div className="bg-muted/40 flex min-h-screen flex-col items-center justify-center px-4 py-10">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-muted/40 px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <span className="bg-primary text-primary-foreground flex size-12 items-center justify-center rounded-xl">
+          <span className="flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <UtensilsCrossed className="size-5.5" />
           </span>
           <div>
             <h1 className="text-2xl font-bold">{shopName || PRODUCT.name}</h1>
-            <p className="text-muted-foreground mt-1 text-sm">Sign in to start billing</p>
+            <p className="mt-1 text-sm text-muted-foreground">Sign in to start billing</p>
           </div>
         </div>
 
-        <div className="bg-card rounded-2xl border p-6 shadow-sm">
+        <div className="rounded-2xl border bg-card p-6 shadow-sm">
           <form onSubmit={handleSubmit} className="grid gap-4">
             <div className="grid gap-1.5">
               <Label htmlFor="staff-email">Email</Label>
               <div className="relative">
-                <Mail className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+                <Mail className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id="staff-email"
                   type="email"
@@ -107,7 +111,7 @@ export default function StaffLoginPage() {
             <div className="grid gap-1.5">
               <Label htmlFor="staff-password">Password</Label>
               <div className="relative">
-                <Lock className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+                <Lock className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id="staff-password"
                   type="password"
@@ -119,19 +123,24 @@ export default function StaffLoginPage() {
                 />
               </div>
             </div>
-            {error && <p className="text-destructive text-sm">{error}</p>}
+            {error && <p className="text-sm text-destructive">{error}</p>}
 
             <Button type="submit" size="lg" className="mt-1 h-11" disabled={submitting}>
               {submitting ? 'Signing in…' : 'Sign in'}
             </Button>
-            <Link to="/admin/forgot-password" className="text-muted-foreground text-center text-xs hover:underline">
+            <Link
+              to="/admin/forgot-password"
+              className="text-center text-xs text-muted-foreground hover:underline"
+            >
               Forgot password?
             </Link>
           </form>
 
           {demoLogins.length > 0 && (
             <div className="mt-6 border-t pt-5">
-              <p className="mb-3 text-center text-sm font-medium">Try the demo: one tap, no password</p>
+              <p className="mb-3 text-center text-sm font-medium">
+                Try the demo: one tap, no password
+              </p>
               <div className="grid gap-2">
                 {demoLogins.map((demo) => {
                   const Icon = DEMO_ICONS[demo.role] ?? Store
@@ -145,7 +154,7 @@ export default function StaffLoginPage() {
                       disabled={submitting}
                       onClick={() => void signIn(demo.email, demo.password)}
                     >
-                      <Icon className="text-primary size-4.5" />
+                      <Icon className="size-4.5 text-primary" />
                       {demo.label}
                     </Button>
                   )
@@ -155,12 +164,14 @@ export default function StaffLoginPage() {
           )}
         </div>
 
-        <p className="text-muted-foreground mt-6 text-center text-xs">
-          Delivery partner or customer?{' '}
-          <Link to="/portal" className="text-primary font-medium hover:underline">
-            Other sign-ins
-          </Link>
-        </p>
+        {CUSTOMER_SITE && (
+          <p className="mt-6 text-center text-xs text-muted-foreground">
+            Delivery partner or customer?{' '}
+            <Link to="/portal" className="font-medium text-primary hover:underline">
+              Other sign-ins
+            </Link>
+          </p>
+        )}
       </div>
     </div>
   )

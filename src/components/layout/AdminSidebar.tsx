@@ -21,17 +21,17 @@ import { CUSTOMER_HOME, CUSTOMER_SITE } from '@/lib/appMode'
 import { cn } from '@/lib/utils'
 import { pathFeatures, useFeature } from '@/lib/licence'
 
-/** Billing first: the counter bill and the tables are what a restaurant runs on every day. */
+/** Billing first: the counter bill and the tables are what a restaurant runs on every day. `online` items only fill up from the customer site. */
 const ADMIN_NAV = [
   { label: 'Quick Bill', to: '/staff/quick-bill', icon: ReceiptText },
   { label: 'Dashboard', to: '/admin', end: true, icon: LayoutDashboard },
   { label: 'Tables & Bills', to: '/admin/dinein', icon: LayoutGrid },
   { label: 'Menu', to: '/admin/menu', icon: UtensilsCrossed },
-  { label: 'Online Orders', to: '/admin/orders', icon: Receipt },
-  { label: 'Customers', to: '/admin/customers', icon: Users },
-  { label: 'Delivery Partners', to: '/admin/delivery-partners', icon: Bike },
+  { label: 'Online Orders', to: '/admin/orders', icon: Receipt, online: true },
+  { label: 'Customers', to: '/admin/customers', icon: Users, online: true },
+  { label: 'Delivery Partners', to: '/admin/delivery-partners', icon: Bike, online: true },
   { label: 'Coupons', to: '/admin/coupons', icon: Tag },
-  { label: 'Inquiries', to: '/admin/inquiries', icon: Inbox },
+  { label: 'Inquiries', to: '/admin/inquiries', icon: Inbox, online: true },
   { label: 'Reports', to: '/admin/reports', icon: BarChart3 },
   { label: 'Audit Log', to: '/admin/audit-log', icon: History },
   { label: 'Settings', to: '/admin/settings', end: true, icon: Settings },
@@ -54,7 +54,9 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       </div>
       <nav className="flex-1 space-y-0.5 px-2 py-3">
-        {ADMIN_NAV.filter((item) => has(pathFeatures[item.to])).map((item) => (
+        {ADMIN_NAV.filter(
+          (item) => has(pathFeatures[item.to]) && (CUSTOMER_SITE || !item.online),
+        ).map((item) => (
           <NavLink
             key={item.to}
             to={item.to}

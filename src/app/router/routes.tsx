@@ -165,13 +165,47 @@ const customerSiteRoutes = CUSTOMER_SITE
     ]
   : CUSTOMER_SITE_PATHS.map((path) => ({ path, element: <Navigate to={SIGN_IN_PATH} replace /> }))
 
+// Admin pages that only fill up from the customer site: back to the dashboard when it is off.
+const onlineAdminRoutes = CUSTOMER_SITE
+  ? [
+      { path: 'orders', element: withSuspense(<AdminOrdersPage />) },
+      { path: 'customers', element: withSuspense(<AdminCustomersPage />) },
+      { path: 'inquiries', element: withSuspense(<AdminInquiriesPage />) },
+      { path: 'delivery-partners', element: withSuspense(<AdminDeliveryPartnersPage />) },
+    ]
+  : ['orders', 'customers', 'inquiries', 'delivery-partners'].map((path) => ({
+      path,
+      element: <Navigate to="/admin" replace />,
+    }))
+
+// The portal picker and the delivery partner app serve online orders only: the one sign-in page when the site is off.
+const portalAndDeliveryRoutes = CUSTOMER_SITE
+  ? [
+      { path: '/portal', element: withSuspense(<PortalSelectionPage />) },
+      { path: '/delivery/login', element: withSuspense(<DeliveryLoginPage />) },
+      {
+        element: <RequireDeliveryAuth />,
+        children: [
+          {
+            path: '/delivery',
+            element: <DeliveryLayout />,
+            children: [{ index: true, element: withSuspense(<DeliveryDashboardPage />) }],
+          },
+        ],
+      },
+    ]
+  : ['/portal', '/delivery/login', '/delivery'].map((path) => ({
+      path,
+      element: <Navigate to={SIGN_IN_PATH} replace />,
+    }))
+
 const router = createBrowserRouter(
   [
     {
       errorElement: withSuspense(<ErrorPage />),
       children: [
         ...customerSiteRoutes,
-        { path: '/portal', element: withSuspense(<PortalSelectionPage />) },
+        ...portalAndDeliveryRoutes,
         { path: '/signin', element: <Navigate to="/staff/login" replace /> },
         { path: '/admin/login', element: withSuspense(<AdminLoginPage />) },
         { path: '/admin/forgot-password', element: withSuspense(<AdminForgotPasswordPage />) },
@@ -187,10 +221,7 @@ const router = createBrowserRouter(
               children: [
                 { index: true, element: withSuspense(<AdminDashboardPage />) },
                 { path: 'menu', element: withSuspense(<AdminMenuPage />) },
-                { path: 'orders', element: withSuspense(<AdminOrdersPage />) },
-                { path: 'customers', element: withSuspense(<AdminCustomersPage />) },
-                { path: 'inquiries', element: withSuspense(<AdminInquiriesPage />) },
-                { path: 'delivery-partners', element: withSuspense(<AdminDeliveryPartnersPage />) },
+                ...onlineAdminRoutes,
                 { path: 'coupons', element: withSuspense(<AdminCouponsPage />) },
                 { path: 'dinein', element: withSuspense(<AdminDineInPage />) },
                 { path: 'reports', element: withSuspense(<AdminReportsPage />) },
@@ -201,17 +232,6 @@ const router = createBrowserRouter(
                   element: withSuspense(<AdminIntegrationSettingsPage />),
                 },
               ],
-            },
-          ],
-        },
-        { path: '/delivery/login', element: withSuspense(<DeliveryLoginPage />) },
-        {
-          element: <RequireDeliveryAuth />,
-          children: [
-            {
-              path: '/delivery',
-              element: <DeliveryLayout />,
-              children: [{ index: true, element: withSuspense(<DeliveryDashboardPage />) }],
             },
           ],
         },
