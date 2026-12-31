@@ -1,25 +1,25 @@
 import { API_BASE_URL } from '@/lib/api/client'
 import type { ApiResponse } from '@/lib/api/types'
 
-/** One demo sign-in, for a one-tap button on the sign-in page. */
+/** The demo sign-in, the same for every role. */
 export interface DemoLogin {
-  label: string
-  role: string
-  email: string
+  username: string
   password: string
 }
 
 /**
- * The demo sign-ins. Only demo installs answer: a restaurant's own install has no such address (404), so its sign-in
- * page shows no demo buttons.
+ * The demo username and password. Only demo installs answer: a restaurant's own install has no such address (404),
+ * so its sign-in page shows no demo hint.
  */
-export async function fetchDemoLogins(): Promise<DemoLogin[]> {
+export async function fetchDemoLogin(): Promise<DemoLogin | null> {
   try {
-    const response = await fetch(new URL('/api/demo/logins', API_BASE_URL), { headers: { Accept: 'application/json' } })
-    if (!response.ok) return []
-    const body = (await response.json()) as ApiResponse<DemoLogin[]>
-    return Array.isArray(body.data) ? body.data : []
+    const response = await fetch(new URL('/api/demo/logins', API_BASE_URL), {
+      headers: { Accept: 'application/json' },
+    })
+    if (!response.ok) return null
+    const body = (await response.json()) as ApiResponse<DemoLogin>
+    return body.data?.username ? body.data : null
   } catch {
-    return []
+    return null
   }
 }

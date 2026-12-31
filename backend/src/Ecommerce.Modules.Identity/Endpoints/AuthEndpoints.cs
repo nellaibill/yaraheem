@@ -37,6 +37,17 @@ public static class AuthEndpoints
             return Results.Ok(ApiResponse<AuthResponse>.SuccessResponse(result, "Login successful."));
         }).RequireRateLimiting("auth");
 
+        group.MapPost("/staff-login", async (
+            StaffLoginRequest request,
+            IValidator<StaffLoginRequest> validator,
+            IAuthService authService,
+            CancellationToken cancellationToken) =>
+        {
+            await validator.ValidateAndThrowAsync(request, cancellationToken);
+            var result = await authService.StaffLoginAsync(request, cancellationToken);
+            return Results.Ok(ApiResponse<AuthResponse>.SuccessResponse(result, "Login successful."));
+        }).RequireRateLimiting("auth");
+
         group.MapPost("/refresh", async (
             RefreshTokenRequest request,
             IValidator<RefreshTokenRequest> validator,

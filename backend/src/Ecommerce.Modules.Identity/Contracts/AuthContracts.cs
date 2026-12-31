@@ -4,6 +4,9 @@ public sealed record RegisterRequest(string Email, string Password, string First
 
 public sealed record LoginRequest(string Email, string Password);
 
+/// <summary>Staff sign-in: who they are at the restaurant (Owner, Cashier, Waiter, Kitchen), their username and password.</summary>
+public sealed record StaffLoginRequest(string Role, string Username, string Password);
+
 public sealed record RefreshTokenRequest(string RefreshToken);
 
 public sealed record AuthResponse(string AccessToken, string RefreshToken, DateTimeOffset AccessTokenExpiresAt, UserDto User);

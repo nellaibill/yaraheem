@@ -208,7 +208,15 @@ const router = createBrowserRouter(
         ...customerSiteRoutes,
         ...portalAndDeliveryRoutes,
         { path: '/signin', element: <Navigate to="/staff/login" replace /> },
-        { path: '/admin/login', element: withSuspense(<AdminLoginPage />) },
+        // The billing app signs everyone in on one page; the email sign-in stays only for the website demo.
+        {
+          path: '/admin/login',
+          element: CUSTOMER_SITE ? (
+            withSuspense(<AdminLoginPage />)
+          ) : (
+            <Navigate to={SIGN_IN_PATH} replace />
+          ),
+        },
         { path: '/admin/forgot-password', element: withSuspense(<AdminForgotPasswordPage />) },
         { path: '/admin/reset-password', element: withSuspense(<AdminResetPasswordPage />) },
         {

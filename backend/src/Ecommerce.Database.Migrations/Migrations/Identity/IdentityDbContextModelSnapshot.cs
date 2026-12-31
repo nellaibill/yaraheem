@@ -292,12 +292,20 @@ namespace Ecommerce.Database.Migrations.Migrations.Identity
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<string>("Username")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("username");
+
                     b.HasKey("Id")
                         .HasName("pk_users");
 
                     b.HasIndex("Email")
                         .IsUnique()
                         .HasDatabaseName("ix_users_email");
+
+                    b.HasIndex("Username")
+                        .HasDatabaseName("ix_users_username");
 
                     b.ToTable("users", "identity");
                 });

@@ -15,6 +15,16 @@ public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest
     }
 }
 
+public sealed class StaffLoginRequestValidator : AbstractValidator<StaffLoginRequest>
+{
+    public StaffLoginRequestValidator()
+    {
+        RuleFor(x => x.Role).Must(role => StaffSeats.RoleFor(role) is not null).WithMessage("Choose Owner, Cashier, Waiter or Kitchen.");
+        RuleFor(x => x.Username).NotEmpty().WithMessage("Enter your username.").MaximumLength(256);
+        RuleFor(x => x.Password).NotEmpty().WithMessage("Enter your password.");
+    }
+}
+
 public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
 {
     public LoginRequestValidator()

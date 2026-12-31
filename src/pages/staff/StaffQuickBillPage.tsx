@@ -1,17 +1,39 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useHref } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Banknote, CheckCircle2, CreditCard, Minus, Plus, Printer, Search, Smartphone, Trash2 } from 'lucide-react'
+import {
+  Banknote,
+  CheckCircle2,
+  CreditCard,
+  Minus,
+  Plus,
+  Printer,
+  Search,
+  Smartphone,
+  Trash2,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { fetchCategories, fetchProducts } from '@/lib/api/catalogApi'
 import { fetchBillingRates, quickBill } from '@/lib/api/dineInApi'
 import { ApiError } from '@/lib/api/client'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { cn, formatCurrency } from '@/lib/utils'
 import { quickBillTotal } from '@/lib/quickBillTotal'
-import type { DineInBillingRatesDto, ProductListResponse, QuickBillPaymentMethod, TableSessionDto } from '@/lib/api/types'
+import type {
+  DineInBillingRatesDto,
+  ProductListResponse,
+  QuickBillPaymentMethod,
+  TableSessionDto,
+} from '@/lib/api/types'
 
 const ALL = ''
 const LOW_STOCK = 5
@@ -69,7 +91,11 @@ export default function StaffQuickBillPage() {
 
   function load() {
     setLoading(true)
-    Promise.all([fetchProducts(), fetchCategories().catch(() => []), fetchBillingRates().catch(() => null)])
+    Promise.all([
+      fetchProducts(),
+      fetchCategories().catch(() => []),
+      fetchBillingRates().catch(() => null),
+    ])
       .then(([productList, categoryList, billingRates]) => {
         // Menu order: sections as the owner ordered them, dishes by name within a section.
         const order = new Map(categoryList.map((c) => [c.id, c.displayOrder]))
@@ -84,7 +110,9 @@ export default function StaffQuickBillPage() {
         setProducts(sorted)
         setRates(billingRates)
       })
-      .catch((error) => toast.error('Could not load the menu', { description: errorMessage(error) }))
+      .catch((error) =>
+        toast.error('Could not load the menu', { description: errorMessage(error) }),
+      )
       .finally(() => setLoading(false))
   }
 
@@ -98,7 +126,10 @@ export default function StaffQuickBillPage() {
   const searchText = search.trim().toLowerCase()
   // Typing searches the whole menu, whatever category is picked: "dos" finds every dosa.
   const visible = searchText
-    ? products.filter((p) => p.name.toLowerCase().includes(searchText) || p.sku.toLowerCase().includes(searchText))
+    ? products.filter(
+        (p) =>
+          p.name.toLowerCase().includes(searchText) || p.sku.toLowerCase().includes(searchText),
+      )
     : category === ALL
       ? products
       : products.filter((p) => p.categoryId === category)
@@ -106,7 +137,8 @@ export default function StaffQuickBillPage() {
   const itemCount = lines.reduce((sum, l) => sum + l.quantity, 0)
   const subtotal = lines.reduce((sum, l) => sum + l.product.price * l.quantity, 0)
   const total = quickBillTotal(subtotal, rates)
-  const quantityOf = (productId: string) => lines.find((l) => l.product.id === productId)?.quantity ?? 0
+  const quantityOf = (productId: string) =>
+    lines.find((l) => l.product.id === productId)?.quantity ?? 0
 
   function add(product: ProductListResponse) {
     if (product.stockQuantity <= 0) {
@@ -150,7 +182,11 @@ export default function StaffQuickBillPage() {
       )
       // Keep the stock counts on the tiles right without reloading the menu.
       const sold = new Map(lines.map((l) => [l.product.id, l.quantity]))
-      setProducts((prev) => prev.map((p) => (sold.has(p.id) ? { ...p, stockQuantity: p.stockQuantity - sold.get(p.id)! } : p)))
+      setProducts((prev) =>
+        prev.map((p) =>
+          sold.has(p.id) ? { ...p, stockQuantity: p.stockQuantity - sold.get(p.id)! } : p,
+        ),
+      )
       setLines([])
       setSearch('')
       setLastBill(bill)
@@ -189,7 +225,7 @@ export default function StaffQuickBillPage() {
   })
 
   if (loading) {
-    return <p className="text-muted-foreground py-12 text-center text-sm">Loading the menu…</p>
+    return <p className="py-12 text-center text-sm text-muted-foreground">Loading the menu…</p>
   }
 
   return (
@@ -197,7 +233,7 @@ export default function StaffQuickBillPage() {
       {/* Dishes */}
       <section className="min-w-0">
         <div className="relative mb-3">
-          <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             ref={searchRef}
             autoFocus
@@ -218,7 +254,9 @@ export default function StaffQuickBillPage() {
                 onClick={() => setCategory(id)}
                 className={cn(
                   'shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors',
-                  category === id ? 'bg-primary border-primary text-primary-foreground' : 'bg-card hover:bg-muted',
+                  category === id
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'bg-card hover:bg-muted',
                 )}
               >
                 {name}
@@ -228,11 +266,13 @@ export default function StaffQuickBillPage() {
         )}
 
         {visible.length === 0 ? (
-          <p className="text-muted-foreground py-12 text-center text-sm">
-            {products.length === 0 ? 'No dishes yet. Add them in Admin → Menu.' : 'No dish matches that.'}
+          <p className="py-12 text-center text-sm text-muted-foreground">
+            {products.length === 0
+              ? 'No dishes yet. Add them in Admin → Menu.'
+              : 'No dish matches that.'}
           </p>
         ) : (
-          <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 xl:grid-cols-5">
+          <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
             {visible.map((product) => {
               const inBill = quantityOf(product.id)
               const soldOut = product.stockQuantity <= 0
@@ -244,9 +284,9 @@ export default function StaffQuickBillPage() {
                   onClick={() => add(product)}
                   disabled={soldOut}
                   className={cn(
-                    'bg-card relative flex flex-col overflow-hidden rounded-xl border text-left shadow-xs transition',
+                    'relative flex flex-col overflow-hidden rounded-xl border bg-card text-left shadow-xs transition',
                     'hover:border-primary/50 hover:shadow-sm active:scale-[0.98] disabled:opacity-50',
-                    inBill > 0 && 'border-primary ring-primary/20 ring-2',
+                    inBill > 0 && 'border-primary ring-2 ring-primary/20',
                   )}
                 >
                   <div className="aspect-[4/3] w-full shrink-0 overflow-hidden">
@@ -270,16 +310,20 @@ export default function StaffQuickBillPage() {
                     )}
                   </div>
                   <div className="flex flex-1 flex-col gap-0.5 p-2">
-                    <span className="line-clamp-2 text-[13px] leading-snug font-medium sm:text-sm">{product.name}</span>
-                    <span className="text-primary text-sm font-semibold">{formatCurrency(product.price)}</span>
+                    <span className="line-clamp-2 text-[13px] leading-snug font-medium sm:text-sm">
+                      {product.name}
+                    </span>
+                    <span className="text-sm font-semibold text-primary">
+                      {formatCurrency(product.price)}
+                    </span>
                   </div>
                   {inBill > 0 && (
-                    <span className="bg-primary text-primary-foreground absolute top-2 right-2 flex size-7 items-center justify-center rounded-full text-sm font-bold shadow">
+                    <span className="absolute top-2 right-2 flex size-7 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground shadow">
                       {inBill}
                     </span>
                   )}
                   {soldOut ? (
-                    <span className="bg-foreground/80 absolute top-2 left-2 rounded px-1.5 py-0.5 text-[11px] font-medium text-white">
+                    <span className="absolute top-2 left-2 rounded bg-foreground/80 px-1.5 py-0.5 text-[11px] font-medium text-white">
                       Sold out
                     </span>
                   ) : (
@@ -298,11 +342,21 @@ export default function StaffQuickBillPage() {
 
       {/* The bill */}
       <aside ref={billRef} className="lg:sticky lg:top-24 lg:self-start">
-        <div className="bg-card rounded-xl border shadow-xs">
+        <div className="rounded-xl border bg-card shadow-xs">
           <div className="flex items-center justify-between border-b px-4 py-3">
-            <h2 className="font-semibold">Bill {itemCount > 0 && <span className="text-muted-foreground font-normal">· {itemCount} items</span>}</h2>
+            <h2 className="font-semibold">
+              Bill{' '}
+              {itemCount > 0 && (
+                <span className="font-normal text-muted-foreground">· {itemCount} items</span>
+              )}
+            </h2>
             {lines.length > 0 && (
-              <Button variant="ghost" size="sm" className="text-muted-foreground gap-1" onClick={() => setLines([])}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="gap-1 text-muted-foreground"
+                onClick={() => setLines([])}
+              >
                 <Trash2 className="size-3.5" />
                 Clear
               </Button>
@@ -310,25 +364,43 @@ export default function StaffQuickBillPage() {
           </div>
 
           {lines.length === 0 ? (
-            <p className="text-muted-foreground px-4 py-10 text-center text-sm">Tap a dish to add it.</p>
+            <p className="px-4 py-10 text-center text-sm text-muted-foreground">
+              Tap a dish to add it.
+            </p>
           ) : (
             <ul className="max-h-[45vh] divide-y overflow-y-auto">
               {lines.map((line) => (
                 <li key={line.product.id} className="flex items-center gap-2 px-4 py-2.5">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{line.product.name}</p>
-                    <p className="text-muted-foreground text-xs">{formatCurrency(line.product.price)} each</p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatCurrency(line.product.price)} each
+                    </p>
                   </div>
                   <div className="flex items-center gap-1">
-                    <Button variant="outline" size="icon" className="size-8" onClick={() => change(line.product.id, -1)} aria-label="One less">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="size-8"
+                      onClick={() => change(line.product.id, -1)}
+                      aria-label="One less"
+                    >
                       <Minus className="size-3.5" />
                     </Button>
                     <span className="w-7 text-center text-sm font-semibold">{line.quantity}</span>
-                    <Button variant="outline" size="icon" className="size-8" onClick={() => change(line.product.id, 1)} aria-label="One more">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="size-8"
+                      onClick={() => change(line.product.id, 1)}
+                      aria-label="One more"
+                    >
                       <Plus className="size-3.5" />
                     </Button>
                   </div>
-                  <span className="w-16 text-right text-sm font-semibold">{formatCurrency(line.product.price * line.quantity)}</span>
+                  <span className="w-16 text-right text-sm font-semibold">
+                    {formatCurrency(line.product.price * line.quantity)}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -336,8 +408,13 @@ export default function StaffQuickBillPage() {
 
           <div className="space-y-3 border-t px-4 py-4">
             <div className="flex items-baseline justify-between">
-              <span className="text-muted-foreground text-sm">
-                Total{rates && rates.taxRatePercent > 0 ? (rates.pricesIncludeTax ? ' (GST included)' : ` (+ GST ${rates.taxRatePercent}%)`) : ''}
+              <span className="text-sm text-muted-foreground">
+                Total
+                {rates && rates.taxRatePercent > 0
+                  ? rates.pricesIncludeTax
+                    ? ' (GST included)'
+                    : ` (+ GST ${rates.taxRatePercent}%)`
+                  : ''}
               </span>
               <span className="text-2xl font-bold">{formatCurrency(total)}</span>
             </div>
@@ -363,13 +440,15 @@ export default function StaffQuickBillPage() {
       </aside>
 
       {/* Phone: total and pay buttons always in reach */}
-      <div className="bg-card fixed inset-x-0 bottom-0 z-30 border-t px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(0,0,0,0.06)] lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-card px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(0,0,0,0.06)] lg:hidden">
         <button
           type="button"
           className="mb-2 flex w-full items-baseline justify-between px-1"
           onClick={() => billRef.current?.scrollIntoView({ behavior: 'smooth' })}
         >
-          <span className="text-muted-foreground text-sm">{itemCount > 0 ? `${itemCount} items · see bill` : 'No items yet'}</span>
+          <span className="text-sm text-muted-foreground">
+            {itemCount > 0 ? `${itemCount} items · see bill` : 'No items yet'}
+          </span>
           <span className="text-xl font-bold">{formatCurrency(total)}</span>
         </button>
         <div className="grid grid-cols-3 gap-2">
@@ -409,12 +488,12 @@ function BillSavedDialog({ bill, onNext }: { bill: TableSessionDto | null; onNex
         </DialogHeader>
         {bill && (
           <div className="grid grid-cols-2 gap-3 text-center">
-            <div className="bg-muted/60 rounded-lg p-3">
-              <p className="text-muted-foreground text-xs">Token</p>
+            <div className="rounded-lg bg-muted/60 p-3">
+              <p className="text-xs text-muted-foreground">Token</p>
               <p className="text-3xl font-bold">{bill.tokenNumber ?? '-'}</p>
             </div>
-            <div className="bg-muted/60 rounded-lg p-3">
-              <p className="text-muted-foreground text-xs">Amount</p>
+            <div className="rounded-lg bg-muted/60 p-3">
+              <p className="text-xs text-muted-foreground">Amount</p>
               <p className="text-3xl font-bold">{formatCurrency(bill.total)}</p>
             </div>
           </div>

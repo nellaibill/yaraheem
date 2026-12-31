@@ -44,8 +44,40 @@ async function parseErrorMessage(response: Response): Promise<string> {
 export async function adminLogin(email: string, password: string): Promise<boolean> {
   const response = await fetch(new URL('/api/auth/login', API_BASE_URL), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Device-Id': deviceId() },
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-Device-Id': deviceId(),
+    },
     body: JSON.stringify({ email, password }),
+  })
+
+  // The licence refusing this login or device: show its reason (who to call), not "wrong password".
+  if (response.status === 403) throw new ApiError(await parseErrorMessage(response), 403)
+  if (!response.ok) return false
+
+  const body = (await response.json()) as ApiResponse<AuthResponse>
+  if (!body.data.user.roles.includes('Admin')) return false
+
+  setAdminSession({
+    accessToken: body.data.accessToken,
+    refreshToken: body.data.refreshToken,
+    accessTokenExpiresAt: body.data.accessTokenExpiresAt,
+    user: body.data.user,
+  })
+  return true
+}
+
+/** The owner's sign-in to the admin pages, by username, with its own tokens (refresh tokens are single-use). */
+export async function adminSignIn(username: string, password: string): Promise<boolean> {
+  const response = await fetch(new URL('/api/auth/staff-login', API_BASE_URL), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-Device-Id': deviceId(),
+    },
+    body: JSON.stringify({ role: 'Owner', username, password }),
   })
 
   // The licence refusing this login or device: show its reason (who to call), not "wrong password".
@@ -94,7 +126,11 @@ async function performRefresh(): Promise<StoredAdminSession | null> {
 
   const response = await fetch(new URL('/api/auth/refresh', API_BASE_URL), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Device-Id': deviceId() },
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-Device-Id': deviceId(),
+    },
     body: JSON.stringify({ refreshToken: session.refreshToken }),
   })
 
@@ -152,13 +188,19 @@ async function request<T>(
 
   const responseBody = (await response.json()) as ApiResponse<T>
   if (!responseBody.success) {
-    throw new ApiError(responseBody.message || `Request to ${path} was not successful`, response.status)
+    throw new ApiError(
+      responseBody.message || `Request to ${path} was not successful`,
+      response.status,
+    )
   }
 
   return responseBody.data
 }
 
-export function adminApiGet<T>(path: string, params?: Record<string, string | number | undefined>): Promise<T> {
+export function adminApiGet<T>(
+  path: string,
+  params?: Record<string, string | number | undefined>,
+): Promise<T> {
   return request<T>('GET', path, undefined, params)
 }
 

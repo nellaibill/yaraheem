@@ -17,26 +17,21 @@ namespace Ecommerce.Api.Endpoints;
 // reasoning as PaymentOrderEndpoints/DineInPaymentEndpoints.
 public static class DemoDataEndpoints
 {
-    /// <summary>One demo sign-in: who it is for, and the account the seeders made for it.</summary>
-    public sealed record DemoLoginDto(string Label, string Role, string Email, string Password);
+    /// <summary>The demo sign-in, the same for every role: the sign-in page shows it as a hint on demo installs.</summary>
+    public sealed record DemoLoginDto(string Username, string Password);
 
-    // Made by IdentitySeeder and DineInSeeder on demo and development installs, all with the same known password.
-    private static readonly DemoLoginDto[] DemoLogins =
-    [
-        new("Owner", "Admin", IdentitySeeder.DemoAdminEmail, IdentitySeeder.DemoPassword),
-        new("Cashier / Waiter", "Waiter", "waiter1@ecommerce.local", IdentitySeeder.DemoPassword),
-        new("Kitchen", "Kitchen", "kitchen1@ecommerce.local", IdentitySeeder.DemoPassword),
-    ];
+    // Made by IdentitySeeder on demo and development installs: one account per role, all with this username.
+    private static readonly DemoLoginDto DemoLogin = new(IdentitySeeder.DemoStaffUsername, IdentitySeeder.DemoStaffPassword);
 
     public static IEndpointRouteBuilder MapDemoDataEndpoints(this IEndpointRouteBuilder app)
     {
         // Mapped only when demo data is on (see Program.cs): a restaurant's own install answers 404 here, so its
-        // sign-in page shows no demo buttons.
+        // sign-in page shows no demo hint.
         app.MapGet("/api/demo/logins", () =>
-            Results.Ok(ApiResponse<IReadOnlyList<DemoLoginDto>>.SuccessResponse(DemoLogins)))
+            Results.Ok(ApiResponse<DemoLoginDto>.SuccessResponse(DemoLogin)))
         .WithTags("Demo")
         .AllowAnonymous()
-        .WithSummary("Demo installs only: the demo sign-ins, for the one-tap buttons on the sign-in page.");
+        .WithSummary("Demo installs only: the demo username and password, shown as a hint on the sign-in page.");
 
         app.MapPost("/api/admin/demo/reset", async (
             OrdersDbContext ordersDb,

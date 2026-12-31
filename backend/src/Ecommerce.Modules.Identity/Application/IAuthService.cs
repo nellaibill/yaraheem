@@ -6,6 +6,9 @@ public interface IAuthService
 {
     Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken);
     Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Signs staff in by role and username (an owner may still type their email).</summary>
+    Task<AuthResponse> StaffLoginAsync(StaffLoginRequest request, CancellationToken cancellationToken);
     Task<AuthResponse> RefreshAsync(RefreshTokenRequest request, CancellationToken cancellationToken);
     Task<UserDto> GetCurrentUserAsync(Guid userId, CancellationToken cancellationToken);
     /// <summary>Frees the signed-out device for the licence's devices count.</summary>

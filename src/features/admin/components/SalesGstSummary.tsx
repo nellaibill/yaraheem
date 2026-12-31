@@ -7,6 +7,7 @@ import { adminApiGet } from '@/lib/api/adminClient'
 import { ApiError } from '@/lib/api/client'
 import { rupeesAndPaise } from '@/lib/whatsapp'
 import { DaySummaryWhatsApp } from './DaySummaryWhatsApp'
+import { CUSTOMER_SITE } from '@/lib/appMode'
 
 export interface SalesDay {
   date: string
@@ -144,7 +145,9 @@ export function SalesGstSummary() {
           <div>
             <h2 className="font-display text-base font-semibold">Sales and GST summary</h2>
             <p className="text-xs text-muted-foreground">
-              Dine-in bills and online orders, India time. Online prices include GST.
+              {CUSTOMER_SITE
+                ? 'Dine-in bills and online orders, India time. Online prices include GST.'
+                : 'Table and quick bills, India time.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -195,14 +198,27 @@ export function SalesGstSummary() {
 
         {t && (
           <>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-              {[
-                ['Total sales', t.total],
-                ['Dine-in', t.dineInTotal],
-                ['Online', t.onlineTotal],
-                ['Taxable value', t.dineInTaxable + t.onlineTaxable],
-                ['GST', gst],
-              ].map(([label, value]) => (
+            <div
+              className={
+                CUSTOMER_SITE
+                  ? 'grid grid-cols-2 gap-3 md:grid-cols-5'
+                  : 'grid grid-cols-1 gap-3 sm:grid-cols-3'
+              }
+            >
+              {(CUSTOMER_SITE
+                ? [
+                    ['Total sales', t.total],
+                    ['Dine-in', t.dineInTotal],
+                    ['Online', t.onlineTotal],
+                    ['Taxable value', t.dineInTaxable + t.onlineTaxable],
+                    ['GST', gst],
+                  ]
+                : [
+                    ['Total sales', t.total],
+                    ['Taxable value', t.dineInTaxable],
+                    ['GST', gst],
+                  ]
+              ).map(([label, value]) => (
                 <div key={label as string} className="rounded-lg bg-muted/50 p-3">
                   <p className="text-xs text-muted-foreground">{label}</p>
                   <p className="font-display text-lg font-bold whitespace-nowrap">
@@ -218,12 +234,13 @@ export function SalesGstSummary() {
                 <b className="text-foreground">Rs. {amount(data.sgst)}</b>
               </span>
               <span>
-                {t.dineInBills} dine-in bills
-                {data.firstBillNumber ? ` (${data.firstBillNumber} to ${data.lastBillNumber})` : ''}{' '}
-                · {t.onlineOrders} online orders
+                {t.dineInBills}{' '}
+                {CUSTOMER_SITE ? 'dine-in bills' : `bill${t.dineInBills === 1 ? '' : 's'}`}
+                {data.firstBillNumber ? ` (${data.firstBillNumber} to ${data.lastBillNumber})` : ''}
+                {CUSTOMER_SITE && ` · ${t.onlineOrders} online orders`}
               </span>
               {t.serviceCharge > 0 && <span>Service charge Rs. {amount(t.serviceCharge)}</span>}
-              {data.cancelledOrders > 0 && (
+              {CUSTOMER_SITE && data.cancelledOrders > 0 && (
                 <span>
                   {data.cancelledOrders} cancelled online orders (Rs. {amount(data.cancelledValue)})
                   left out
@@ -233,7 +250,7 @@ export function SalesGstSummary() {
 
             {data.days.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">
-                No bills or orders in these dates.
+                {CUSTOMER_SITE ? 'No bills or orders in these dates.' : 'No bills in these dates.'}
               </p>
             ) : (
               <div className="overflow-x-auto">
@@ -241,10 +258,16 @@ export function SalesGstSummary() {
                   <thead>
                     <tr className="border-b text-left text-xs text-muted-foreground">
                       <th className="py-2 pr-3 font-medium">Date</th>
-                      <th className="py-2 pr-3 text-right font-medium">Dine-in bills</th>
-                      <th className="py-2 pr-3 text-right font-medium">Dine-in</th>
-                      <th className="py-2 pr-3 text-right font-medium">Online orders</th>
-                      <th className="py-2 pr-3 text-right font-medium">Online</th>
+                      <th className="py-2 pr-3 text-right font-medium">
+                        {CUSTOMER_SITE ? 'Dine-in bills' : 'Bills'}
+                      </th>
+                      {CUSTOMER_SITE && (
+                        <>
+                          <th className="py-2 pr-3 text-right font-medium">Dine-in</th>
+                          <th className="py-2 pr-3 text-right font-medium">Online orders</th>
+                          <th className="py-2 pr-3 text-right font-medium">Online</th>
+                        </>
+                      )}
                       <th className="py-2 pr-3 text-right font-medium">Taxable</th>
                       <th className="py-2 pr-3 text-right font-medium">GST</th>
                       <th className="py-2 text-right font-medium">Total</th>
@@ -266,9 +289,13 @@ export function SalesGstSummary() {
                               })}
                         </td>
                         <td className="py-2 pr-3 text-right">{d.dineInBills}</td>
-                        <td className="py-2 pr-3 text-right">{amount(d.dineInTotal)}</td>
-                        <td className="py-2 pr-3 text-right">{d.onlineOrders}</td>
-                        <td className="py-2 pr-3 text-right">{amount(d.onlineTotal)}</td>
+                        {CUSTOMER_SITE && (
+                          <>
+                            <td className="py-2 pr-3 text-right">{amount(d.dineInTotal)}</td>
+                            <td className="py-2 pr-3 text-right">{d.onlineOrders}</td>
+                            <td className="py-2 pr-3 text-right">{amount(d.onlineTotal)}</td>
+                          </>
+                        )}
                         <td className="py-2 pr-3 text-right">
                           {amount(d.dineInTaxable + d.onlineTaxable)}
                         </td>
@@ -289,15 +316,18 @@ export function SalesGstSummary() {
                   Money in
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {data.payments.map((p) => (
-                    <span
-                      key={`${p.channel}-${p.method}`}
-                      className="rounded-md bg-muted/50 px-2.5 py-1 text-xs"
-                    >
-                      {p.channel} · {PAYMENT_LABELS[p.method] ?? p.method}:{' '}
-                      <b>Rs. {amount(p.amount)}</b> ({p.count})
-                    </span>
-                  ))}
+                  {data.payments
+                    .filter((p) => CUSTOMER_SITE || p.channel.toLowerCase() !== 'online')
+                    .map((p) => (
+                      <span
+                        key={`${p.channel}-${p.method}`}
+                        className="rounded-md bg-muted/50 px-2.5 py-1 text-xs"
+                      >
+                        {CUSTOMER_SITE && `${p.channel} · `}
+                        {PAYMENT_LABELS[p.method] ?? p.method}: <b>Rs. {amount(p.amount)}</b> (
+                        {p.count})
+                      </span>
+                    ))}
                 </div>
               </div>
             )}

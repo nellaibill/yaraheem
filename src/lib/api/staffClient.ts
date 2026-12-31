@@ -45,7 +45,11 @@ async function parseErrorMessage(response: Response): Promise<string> {
 export async function staffLogin(email: string, password: string): Promise<boolean> {
   const response = await fetch(new URL('/api/auth/login', API_BASE_URL), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Device-Id': deviceId() },
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-Device-Id': deviceId(),
+    },
     body: JSON.stringify({ email, password }),
   })
 
@@ -55,7 +59,42 @@ export async function staffLogin(email: string, password: string): Promise<boole
 
   const body = (await response.json()) as ApiResponse<AuthResponse>
   const roles = body.data.user.roles
-  if (!roles.includes('Waiter') && !roles.includes('Kitchen') && !roles.includes('Admin')) return false
+  if (!roles.includes('Waiter') && !roles.includes('Kitchen') && !roles.includes('Admin'))
+    return false
+
+  setStaffSession({
+    accessToken: body.data.accessToken,
+    refreshToken: body.data.refreshToken,
+    accessTokenExpiresAt: body.data.accessTokenExpiresAt,
+    user: body.data.user,
+  })
+  return true
+}
+
+/** Staff sign-in by role (Owner, Cashier, Waiter, Kitchen) and username. False when they don't match. */
+export async function staffSignIn(
+  seat: string,
+  username: string,
+  password: string,
+): Promise<boolean> {
+  const response = await fetch(new URL('/api/auth/staff-login', API_BASE_URL), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-Device-Id': deviceId(),
+    },
+    body: JSON.stringify({ role: seat, username, password }),
+  })
+
+  // The licence refusing this login or device: show its reason (who to call), not "wrong password".
+  if (response.status === 403) throw new ApiError(await parseErrorMessage(response), 403)
+  if (!response.ok) return false
+
+  const body = (await response.json()) as ApiResponse<AuthResponse>
+  const roles = body.data.user.roles
+  if (!roles.includes('Waiter') && !roles.includes('Kitchen') && !roles.includes('Admin'))
+    return false
 
   setStaffSession({
     accessToken: body.data.accessToken,
@@ -94,7 +133,11 @@ async function performRefresh(): Promise<StoredStaffSession | null> {
 
   const response = await fetch(new URL('/api/auth/refresh', API_BASE_URL), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Device-Id': deviceId() },
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-Device-Id': deviceId(),
+    },
     body: JSON.stringify({ refreshToken: session.refreshToken }),
   })
 
@@ -152,13 +195,19 @@ async function request<T>(
 
   const responseBody = (await response.json()) as ApiResponse<T>
   if (!responseBody.success) {
-    throw new ApiError(responseBody.message || `Request to ${path} was not successful`, response.status)
+    throw new ApiError(
+      responseBody.message || `Request to ${path} was not successful`,
+      response.status,
+    )
   }
 
   return responseBody.data
 }
 
-export function staffApiGet<T>(path: string, params?: Record<string, string | number | undefined>): Promise<T> {
+export function staffApiGet<T>(
+  path: string,
+  params?: Record<string, string | number | undefined>,
+): Promise<T> {
   return request<T>('GET', path, undefined, params)
 }
 

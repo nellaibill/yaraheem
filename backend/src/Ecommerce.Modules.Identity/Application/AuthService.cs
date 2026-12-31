@@ -86,6 +86,36 @@ public sealed class AuthService(
         return await IssueTokensAsync(user, roles, cancellationToken);
     }
 
+    public async Task<AuthResponse> StaffLoginAsync(StaffLoginRequest request, CancellationToken cancellationToken)
+    {
+        var roleName = StaffSeats.RoleFor(request.Role)
+            ?? throw new UnauthorizedAppException("Choose Owner, Cashier, Waiter or Kitchen.");
+        var normalizedRole = roleName.ToUpperInvariant();
+        var login = StaffSeats.NormalizeUsername(request.Username);
+        var byEmail = login.Contains('@');
+
+        // The same username may belong to one user per role (the demo uses "demo" for each), so match the role too.
+        var candidates = await db.Users
+            .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
+            .Where(u => u.IsActive
+                && (byEmail ? u.Email == login : u.Username == login)
+                && u.UserRoles.Any(ur => ur.Role.NormalizedName == normalizedRole))
+            .ToListAsync(cancellationToken);
+
+        var user = candidates.FirstOrDefault(u => passwordHasher.Verify(u.PasswordHash, request.Password))
+            ?? throw new UnauthorizedAppException("Wrong username or password for this role.");
+
+        var roles = user.UserRoles.Select(ur => ur.Role.Name).ToArray();
+        await CheckLicenceAsync(user, roles, cancellationToken);
+
+        if (roles.Contains(Role.WellKnown.Admin))
+        {
+            await auditLog.LogForActorAsync(user.Id, user.Email, "Auth.AdminLogin", "User", user.Id.ToString(), null, cancellationToken);
+        }
+
+        return await IssueTokensAsync(user, roles, cancellationToken);
+    }
+
     public async Task<AuthResponse> RefreshAsync(RefreshTokenRequest request, CancellationToken cancellationToken)
     {
         var existingToken = await db.RefreshTokens

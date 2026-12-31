@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { demoCategories, demoProducts, findDemoProduct } from '@/mocks/fixtures/catalog'
-import { demoUsers, findDemoUser } from '@/mocks/fixtures/users'
+import { DEMO_PASSWORD, demoUsers, findDemoUser } from '@/mocks/fixtures/users'
 import { DemoError } from '@/mocks/errors'
 import { callerFromRequest, issueAuth, tryLogin } from '@/mocks/store/auth'
 import * as cart from '@/mocks/store/cart'
@@ -68,6 +68,34 @@ export const handlers = [
       )
     return ok(issueAuth(user), 'Logged in.')
   }),
+
+  // Staff sign-in by role + username, as the real API. The demo uses username "demo", password "demo" for every role.
+  http.post(path('/api/auth/staff-login'), async ({ request }) => {
+    const body = (await request.json()) as { role: string; username: string; password: string }
+    const seatEmail: Record<string, string> = {
+      owner: 'admin@ecommerce.local',
+      cashier: 'waiter1@ecommerce.local',
+      waiter: 'waiter1@ecommerce.local',
+      kitchen: 'kitchen1@ecommerce.local',
+    }
+    const login = body.username.trim().toLowerCase()
+    const email = login.includes('@')
+      ? login
+      : login === 'demo'
+        ? seatEmail[body.role.toLowerCase()]
+        : undefined
+    const password =
+      login === 'demo' ? (body.password === 'demo' ? DEMO_PASSWORD : '') : body.password
+    const user = email ? tryLogin(email, password) : null
+    if (!user)
+      return HttpResponse.json(
+        { title: 'Unauthorized', detail: 'Wrong username or password for this role.' },
+        { status: 401 },
+      )
+    return ok(issueAuth(user), 'Logged in.')
+  }),
+
+  http.get(path('/api/demo/logins'), () => ok({ username: 'demo', password: 'demo' })),
 
   http.post(path('/api/auth/refresh'), async ({ request }) => {
     const body = (await request.json()) as { refreshToken: string }
@@ -383,7 +411,10 @@ export const handlers = [
   http.post(path('/api/staff/dinein/sessions/:id/discount'), async ({ request, params }) => {
     try {
       const body = (await request.json()) as { amount: number; reason: string }
-      return ok(dineIn.applySessionDiscount(String(params.id), body.amount, body.reason), 'Discount applied.')
+      return ok(
+        dineIn.applySessionDiscount(String(params.id), body.amount, body.reason),
+        'Discount applied.',
+      )
     } catch (e) {
       return fail(e)
     }
@@ -397,28 +428,43 @@ export const handlers = [
     }
   }),
 
-  http.post(path('/api/staff/dinein/sessions/:sessionId/rounds/:roundId/items/:itemId/comp'), async ({ request, params }) => {
-    try {
-      const body = (await request.json()) as { reason: string }
-      return ok(
-        dineIn.compRoundItem(String(params.sessionId), String(params.roundId), String(params.itemId), body.reason),
-        'Item comped.',
-      )
-    } catch (e) {
-      return fail(e)
-    }
-  }),
+  http.post(
+    path('/api/staff/dinein/sessions/:sessionId/rounds/:roundId/items/:itemId/comp'),
+    async ({ request, params }) => {
+      try {
+        const body = (await request.json()) as { reason: string }
+        return ok(
+          dineIn.compRoundItem(
+            String(params.sessionId),
+            String(params.roundId),
+            String(params.itemId),
+            body.reason,
+          ),
+          'Item comped.',
+        )
+      } catch (e) {
+        return fail(e)
+      }
+    },
+  ),
 
-  http.post(path('/api/staff/dinein/sessions/:sessionId/rounds/:roundId/items/:itemId/uncomp'), ({ params }) => {
-    try {
-      return ok(
-        dineIn.uncompRoundItem(String(params.sessionId), String(params.roundId), String(params.itemId)),
-        'Comp removed.',
-      )
-    } catch (e) {
-      return fail(e)
-    }
-  }),
+  http.post(
+    path('/api/staff/dinein/sessions/:sessionId/rounds/:roundId/items/:itemId/uncomp'),
+    ({ params }) => {
+      try {
+        return ok(
+          dineIn.uncompRoundItem(
+            String(params.sessionId),
+            String(params.roundId),
+            String(params.itemId),
+          ),
+          'Comp removed.',
+        )
+      } catch (e) {
+        return fail(e)
+      }
+    },
+  ),
 
   http.post(path('/api/staff/dinein/sessions/:sessionId/rounds/:roundId/cancel'), ({ params }) => {
     try {

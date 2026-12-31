@@ -1,5 +1,11 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { staffLogin, staffLogout, getStaffSession, type StoredStaffSession } from '@/lib/api/staffClient'
+import {
+  staffLogin,
+  staffSignIn,
+  staffLogout,
+  getStaffSession,
+  type StoredStaffSession,
+} from '@/lib/api/staffClient'
 import { StaffAuthContext, type StaffAuthUser } from '@/features/staff/context/staff-auth-context'
 
 function sessionToStaff(session: StoredStaffSession | null): StaffAuthUser | null {
@@ -21,12 +27,21 @@ export function StaffAuthProvider({ children }: { children: ReactNode }) {
     return success
   }, [])
 
+  const signIn = useCallback(async (seat: string, username: string, password: string) => {
+    const success = await staffSignIn(seat, username, password)
+    if (success) setStaff(sessionToStaff(getStaffSession()))
+    return success
+  }, [])
+
   const logout = useCallback(() => {
     staffLogout()
     setStaff(null)
   }, [])
 
-  const value = useMemo(() => ({ staff, isAuthenticated: staff !== null, login, logout }), [staff, login, logout])
+  const value = useMemo(
+    () => ({ staff, isAuthenticated: staff !== null, login, signIn, logout }),
+    [staff, login, signIn, logout],
+  )
 
   return <StaffAuthContext.Provider value={value}>{children}</StaffAuthContext.Provider>
 }
