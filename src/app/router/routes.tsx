@@ -172,8 +172,9 @@ const onlineAdminRoutes = CUSTOMER_SITE
       { path: 'customers', element: withSuspense(<AdminCustomersPage />) },
       { path: 'inquiries', element: withSuspense(<AdminInquiriesPage />) },
       { path: 'delivery-partners', element: withSuspense(<AdminDeliveryPartnersPage />) },
+      { path: 'coupons', element: withSuspense(<AdminCouponsPage />) },
     ]
-  : ['orders', 'customers', 'inquiries', 'delivery-partners'].map((path) => ({
+  : ['orders', 'customers', 'inquiries', 'delivery-partners', 'coupons'].map((path) => ({
       path,
       element: <Navigate to="/admin" replace />,
     }))
@@ -222,7 +223,6 @@ const router = createBrowserRouter(
                 { index: true, element: withSuspense(<AdminDashboardPage />) },
                 { path: 'menu', element: withSuspense(<AdminMenuPage />) },
                 ...onlineAdminRoutes,
-                { path: 'coupons', element: withSuspense(<AdminCouponsPage />) },
                 { path: 'dinein', element: withSuspense(<AdminDineInPage />) },
                 { path: 'reports', element: withSuspense(<AdminReportsPage />) },
                 { path: 'audit-log', element: withSuspense(<AdminAuditLogPage />) },

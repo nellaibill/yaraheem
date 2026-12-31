@@ -1,14 +1,16 @@
 import { useNavigate } from 'react-router-dom'
-import { ChefHat, LayoutGrid, Plus, Receipt, Tag } from 'lucide-react'
+import { ChefHat, LayoutGrid, Plus, Receipt, ReceiptText, Tag } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { CUSTOMER_SITE } from '@/lib/appMode'
 
-/** The jobs an owner or manager starts most often from the dashboard. */
+/** The jobs an owner or manager starts most often from the dashboard. Coupons only work on the online checkout. */
 const QUICK_ACTIONS: Array<{ label: string; icon: typeof Plus; to: string; primary?: boolean }> = [
-  { label: 'Waiter screen', icon: LayoutGrid, to: '/staff', primary: true },
+  { label: 'Quick Bill', icon: ReceiptText, to: '/staff/quick-bill', primary: true },
+  { label: 'Waiter screen', icon: LayoutGrid, to: '/staff' },
   { label: 'Kitchen screen', icon: ChefHat, to: '/staff/kitchen' },
   { label: 'Add dish', icon: Plus, to: '/admin/menu?new=1' },
   { label: 'Bill settings', icon: Receipt, to: '/admin/settings' },
-  { label: 'Coupons', icon: Tag, to: '/admin/coupons' },
+  ...(CUSTOMER_SITE ? [{ label: 'Coupons', icon: Tag, to: '/admin/coupons' }] : []),
 ]
 
 export function QuickActions() {

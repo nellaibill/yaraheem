@@ -30,7 +30,7 @@ const ADMIN_NAV = [
   { label: 'Online Orders', to: '/admin/orders', icon: Receipt, online: true },
   { label: 'Customers', to: '/admin/customers', icon: Users, online: true },
   { label: 'Delivery Partners', to: '/admin/delivery-partners', icon: Bike, online: true },
-  { label: 'Coupons', to: '/admin/coupons', icon: Tag },
+  { label: 'Coupons', to: '/admin/coupons', icon: Tag, online: true },
   { label: 'Inquiries', to: '/admin/inquiries', icon: Inbox, online: true },
   { label: 'Reports', to: '/admin/reports', icon: BarChart3 },
   { label: 'Audit Log', to: '/admin/audit-log', icon: History },
