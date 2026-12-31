@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { PRODUCT } from '@/lib/constants'
 import { useShopIdentity } from '@/hooks/useShopIdentity'
-import { CUSTOMER_HOME } from '@/lib/appMode'
+import { CUSTOMER_HOME, CUSTOMER_SITE } from '@/lib/appMode'
 import { cn } from '@/lib/utils'
 import { pathFeatures, useFeature } from '@/lib/licence'
 
@@ -45,12 +45,12 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-16 items-center gap-2.5 px-4">
-        <span className="bg-primary text-primary-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
           <UtensilsCrossed className="size-4.5" />
         </span>
         <div className="min-w-0 leading-tight">
-          <p className="text-foreground truncate text-[15px] font-bold">{PRODUCT.name}</p>
-          <p className="text-muted-foreground truncate text-xs">{shopName}</p>
+          <p className="truncate text-[15px] font-bold text-foreground">{PRODUCT.name}</p>
+          <p className="truncate text-xs text-muted-foreground">{shopName}</p>
         </div>
       </div>
       <nav className="flex-1 space-y-0.5 px-2 py-3">
@@ -64,7 +64,7 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
               cn(
                 'flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors',
                 isActive
-                  ? 'bg-primary/10 text-primary font-medium'
+                  ? 'bg-primary/10 font-medium text-primary'
                   : 'text-sidebar-foreground hover:bg-muted hover:text-foreground',
               )
             }
@@ -74,15 +74,17 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
           </NavLink>
         ))}
       </nav>
-      <div className="border-t p-4">
-        <NavLink
-          to={CUSTOMER_HOME}
-          className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-xs font-medium"
-        >
-          <ExternalLink className="size-3.5" />
-          Customer ordering site
-        </NavLink>
-      </div>
+      {CUSTOMER_SITE && (
+        <div className="border-t p-4">
+          <NavLink
+            to={CUSTOMER_HOME}
+            className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+          >
+            <ExternalLink className="size-3.5" />
+            Customer ordering site
+          </NavLink>
+        </div>
+      )}
     </div>
   )
 }

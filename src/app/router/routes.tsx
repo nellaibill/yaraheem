@@ -9,6 +9,7 @@ import { StaffLayout } from '@/components/layout/StaffLayout'
 import { PageLoader } from '@/components/common/PageLoader'
 import { RequireAuth } from '@/features/auth/components/RequireAuth'
 import { RedirectIfAuthed } from '@/features/auth/components/RedirectIfAuthed'
+import { CUSTOMER_SITE, SIGN_IN_PATH } from '@/lib/appMode'
 import { RequireAdminAuth } from '@/features/admin/components/RequireAdminAuth'
 import { RequireDeliveryAuth } from '@/features/delivery/components/RequireDeliveryAuth'
 import { RequireStaffAuth } from '@/features/staff/components/RequireStaffAuth'
@@ -47,7 +48,9 @@ const AdminReportsPage = lazy(() => import('@/pages/admin/AdminReportsPage'))
 const AdminAuditLogPage = lazy(() => import('@/pages/admin/AdminAuditLogPage'))
 const AdminDineInPage = lazy(() => import('@/pages/admin/AdminDineInPage'))
 const AdminSettingsPage = lazy(() => import('@/pages/admin/AdminSettingsPage'))
-const AdminIntegrationSettingsPage = lazy(() => import('@/pages/admin/AdminIntegrationSettingsPage'))
+const AdminIntegrationSettingsPage = lazy(
+  () => import('@/pages/admin/AdminIntegrationSettingsPage'),
+)
 
 const KotPage = lazy(() => import('@/pages/print/KotPage'))
 const InvoicePage = lazy(() => import('@/pages/print/InvoicePage'))
@@ -85,55 +88,89 @@ function StaffIndexRoute() {
   return withSuspense(<StaffTablesPage />)
 }
 
+// With the customer site off, its addresses (and the mobile number + OTP screens) all go to the one sign-in page.
+const CUSTOMER_SITE_PATHS = [
+  '/',
+  '/menu',
+  '/categories',
+  '/food/:id',
+  '/search',
+  '/offers',
+  '/reviews',
+  '/restaurant-info',
+  '/cart',
+  '/checkout',
+  '/orders/:id',
+  '/profile',
+  '/catering',
+  '/gallery',
+  '/about',
+  '/contact',
+  '/splash',
+  '/welcome',
+  '/login',
+  '/otp',
+  '/auth-success',
+  '*',
+]
+
+const customerSiteRoutes = CUSTOMER_SITE
+  ? [
+      {
+        element: <RequireAuth />,
+        children: [
+          {
+            path: '/',
+            element: <Layout />,
+            children: [
+              { index: true, element: withSuspense(<HomePage />) },
+              { path: 'menu', element: withSuspense(<MenuPage />) },
+              { path: 'categories', element: withSuspense(<CategoriesPage />) },
+              { path: 'food/:id', element: withSuspense(<FoodDetailsPage />) },
+              { path: 'search', element: withSuspense(<SearchPage />) },
+              { path: 'offers', element: withSuspense(<OffersPage />) },
+              { path: 'reviews', element: withSuspense(<ReviewsPage />) },
+              { path: 'restaurant-info', element: withSuspense(<RestaurantInfoPage />) },
+              { path: 'cart', element: withSuspense(<CartPage />) },
+              { path: 'checkout', element: withSuspense(<CheckoutPage />) },
+              { path: 'orders/:id', element: withSuspense(<OrderTrackingPage />) },
+              { path: 'profile', element: withSuspense(<ProfilePage />) },
+              { path: 'catering', element: withSuspense(<CateringPage />) },
+              { path: 'gallery', element: withSuspense(<GalleryPage />) },
+              { path: 'about', element: withSuspense(<AboutPage />) },
+              { path: 'contact', element: withSuspense(<ContactPage />) },
+              ...(import.meta.env.DEV
+                ? [{ path: 'style-guide', element: withSuspense(<StyleGuidePage />) }]
+                : []),
+              { path: '*', element: withSuspense(<NotFoundPage />) },
+            ],
+          },
+        ],
+      },
+      {
+        element: <AuthLayout />,
+        children: [
+          { path: 'splash', element: withSuspense(<SplashPage />) },
+          {
+            element: <RedirectIfAuthed />,
+            children: [
+              { path: 'welcome', element: withSuspense(<WelcomePage />) },
+              { path: 'login', element: withSuspense(<LoginPage />) },
+            ],
+          },
+          { path: 'otp', element: withSuspense(<OtpPage />) },
+          { path: 'auth-success', element: withSuspense(<AuthSuccessPage />) },
+        ],
+      },
+    ]
+  : CUSTOMER_SITE_PATHS.map((path) => ({ path, element: <Navigate to={SIGN_IN_PATH} replace /> }))
+
 const router = createBrowserRouter(
   [
     {
       errorElement: withSuspense(<ErrorPage />),
       children: [
-        {
-          element: <RequireAuth />,
-          children: [
-            {
-              path: '/',
-              element: <Layout />,
-              children: [
-                { index: true, element: withSuspense(<HomePage />) },
-                { path: 'menu', element: withSuspense(<MenuPage />) },
-                { path: 'categories', element: withSuspense(<CategoriesPage />) },
-                { path: 'food/:id', element: withSuspense(<FoodDetailsPage />) },
-                { path: 'search', element: withSuspense(<SearchPage />) },
-                { path: 'offers', element: withSuspense(<OffersPage />) },
-                { path: 'reviews', element: withSuspense(<ReviewsPage />) },
-                { path: 'restaurant-info', element: withSuspense(<RestaurantInfoPage />) },
-                { path: 'cart', element: withSuspense(<CartPage />) },
-                { path: 'checkout', element: withSuspense(<CheckoutPage />) },
-                { path: 'orders/:id', element: withSuspense(<OrderTrackingPage />) },
-                { path: 'profile', element: withSuspense(<ProfilePage />) },
-                { path: 'catering', element: withSuspense(<CateringPage />) },
-                { path: 'gallery', element: withSuspense(<GalleryPage />) },
-                { path: 'about', element: withSuspense(<AboutPage />) },
-                { path: 'contact', element: withSuspense(<ContactPage />) },
-                ...(import.meta.env.DEV ? [{ path: 'style-guide', element: withSuspense(<StyleGuidePage />) }] : []),
-                { path: '*', element: withSuspense(<NotFoundPage />) },
-              ],
-            },
-          ],
-        },
-        {
-          element: <AuthLayout />,
-          children: [
-            { path: 'splash', element: withSuspense(<SplashPage />) },
-            {
-              element: <RedirectIfAuthed />,
-              children: [
-                { path: 'welcome', element: withSuspense(<WelcomePage />) },
-                { path: 'login', element: withSuspense(<LoginPage />) },
-              ],
-            },
-            { path: 'otp', element: withSuspense(<OtpPage />) },
-            { path: 'auth-success', element: withSuspense(<AuthSuccessPage />) },
-          ],
-        },
+        ...customerSiteRoutes,
         { path: '/portal', element: withSuspense(<PortalSelectionPage />) },
         { path: '/signin', element: <Navigate to="/staff/login" replace /> },
         { path: '/admin/login', element: withSuspense(<AdminLoginPage />) },
@@ -159,7 +196,10 @@ const router = createBrowserRouter(
                 { path: 'reports', element: withSuspense(<AdminReportsPage />) },
                 { path: 'audit-log', element: withSuspense(<AdminAuditLogPage />) },
                 { path: 'settings', element: withSuspense(<AdminSettingsPage />) },
-                { path: 'settings/integrations', element: withSuspense(<AdminIntegrationSettingsPage />) },
+                {
+                  path: 'settings/integrations',
+                  element: withSuspense(<AdminIntegrationSettingsPage />),
+                },
               ],
             },
           ],

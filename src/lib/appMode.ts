@@ -4,6 +4,13 @@
  */
 export const POS_HOME = import.meta.env.VITE_DEMO_MODE !== 'true'
 
+/**
+ * The online customer ordering site (menu, cart, checkout, mobile number + OTP sign-in).
+ * Off in the restaurant's billing app: the counter bills with Quick Bill, and nobody should land on an OTP screen.
+ * A restaurant that wants online orders builds with VITE_CUSTOMER_SITE=true. The public website build keeps it.
+ */
+export const CUSTOMER_SITE = !POS_HOME || import.meta.env.VITE_CUSTOMER_SITE === 'true'
+
 /** Where a signed-in customer lands: the menu in the restaurant's app (where "/" is the staff sign-in). */
 export const CUSTOMER_HOME = POS_HOME ? '/menu' : '/'
 
