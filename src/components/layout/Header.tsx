@@ -12,6 +12,9 @@ import { useCart } from '@/features/cart/hooks/useCart'
 import { NAV_LINKS, PORTAL_LOGIN_LINK, SERVICE_AREA } from '@/lib/constants'
 import { useShopIdentity } from '@/hooks/useShopIdentity'
 import { cn } from '@/lib/utils'
+import { isHiddenSamplePage } from '@/lib/appMode'
+
+const navLinks = NAV_LINKS.filter((link) => !isHiddenSamplePage(link.to))
 
 export function Header() {
   const [scrolled, setScrolled] = useState(false)
@@ -36,7 +39,7 @@ export function Header() {
         scrolled ? 'bg-background/90 border-border backdrop-blur-md' : 'bg-background/60 border-transparent',
       )}
     >
-      <div className="bg-primary text-primary-foreground/90 hidden text-center text-xs font-medium sm:block">
+      <div className="bg-primary/5 text-primary hidden border-b text-center text-xs font-medium sm:block">
         <div className="mx-auto flex max-w-7xl items-center justify-center gap-1.5 px-4 py-1.5">
           <MapPin className="size-3" />
           {SERVICE_AREA.message}
@@ -46,7 +49,7 @@ export function Header() {
         <Logo />
 
         <nav className="hidden items-center gap-1 lg:flex">
-          {NAV_LINKS.map((link) => (
+          {navLinks.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
@@ -118,7 +121,7 @@ export function Header() {
                 </SheetTitle>
               </SheetHeader>
               <nav className="flex flex-col gap-1 px-4">
-                {NAV_LINKS.map((link) => (
+                {navLinks.map((link) => (
                   <NavLink
                     key={link.to}
                     to={link.to}

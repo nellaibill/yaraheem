@@ -11,8 +11,27 @@ export const POS_HOME = import.meta.env.VITE_DEMO_MODE !== 'true'
  */
 export const CUSTOMER_SITE = !POS_HOME || import.meta.env.VITE_CUSTOMER_SITE === 'true'
 
-/** Where a signed-in customer lands: the menu in the restaurant's app (where "/" is the staff sign-in). */
-export const CUSTOMER_HOME = POS_HOME ? '/menu' : '/'
+/**
+ * Where a signed-in customer lands. With the customer site on, "/" is its home page (what a customer opening the
+ * restaurant's web address or app sees); staff go to /staff/login, or "Portal Login" in the site's header.
+ */
+export const CUSTOMER_HOME = '/'
+
+/**
+ * Reviews, offers, catering, gallery and about pages, and the home page's catering and gallery parts, show made-up
+ * sample content that the owner cannot edit yet. Hidden in the restaurant's app unless VITE_SAMPLE_PAGES=true;
+ * the public website demo keeps them.
+ */
+export const SAMPLE_PAGES = !POS_HOME || import.meta.env.VITE_SAMPLE_PAGES === 'true'
+const SAMPLE_PAGE_PATHS: readonly string[] = [
+  '/offers',
+  '/reviews',
+  '/catering',
+  '/gallery',
+  '/about',
+]
+/** True for a link to a sample page that is hidden. */
+export const isHiddenSamplePage = (to: string) => !SAMPLE_PAGES && SAMPLE_PAGE_PATHS.includes(to)
 
 /** The one sign-in page for the restaurant's people (owner, cashier, waiter, kitchen). */
 export const SIGN_IN_PATH = '/staff/login'

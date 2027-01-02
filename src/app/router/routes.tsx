@@ -9,7 +9,7 @@ import { StaffLayout } from '@/components/layout/StaffLayout'
 import { PageLoader } from '@/components/common/PageLoader'
 import { RequireAuth } from '@/features/auth/components/RequireAuth'
 import { RedirectIfAuthed } from '@/features/auth/components/RedirectIfAuthed'
-import { CUSTOMER_SITE, SIGN_IN_PATH } from '@/lib/appMode'
+import { CUSTOMER_SITE, SAMPLE_PAGES, SIGN_IN_PATH } from '@/lib/appMode'
 import { RequireAdminAuth } from '@/features/admin/components/RequireAdminAuth'
 import { RequireDeliveryAuth } from '@/features/delivery/components/RequireDeliveryAuth'
 import { RequireStaffAuth } from '@/features/staff/components/RequireStaffAuth'
@@ -114,6 +114,10 @@ const CUSTOMER_SITE_PATHS = [
   '*',
 ]
 
+// Pages with made-up sample content go to the home page while SAMPLE_PAGES is off.
+const samplePage = (page: React.ReactNode) =>
+  SAMPLE_PAGES ? withSuspense(page) : <Navigate to="/" replace />
+
 const customerSiteRoutes = CUSTOMER_SITE
   ? [
       {
@@ -128,16 +132,16 @@ const customerSiteRoutes = CUSTOMER_SITE
               { path: 'categories', element: withSuspense(<CategoriesPage />) },
               { path: 'food/:id', element: withSuspense(<FoodDetailsPage />) },
               { path: 'search', element: withSuspense(<SearchPage />) },
-              { path: 'offers', element: withSuspense(<OffersPage />) },
-              { path: 'reviews', element: withSuspense(<ReviewsPage />) },
+              { path: 'offers', element: samplePage(<OffersPage />) },
+              { path: 'reviews', element: samplePage(<ReviewsPage />) },
               { path: 'restaurant-info', element: withSuspense(<RestaurantInfoPage />) },
               { path: 'cart', element: withSuspense(<CartPage />) },
               { path: 'checkout', element: withSuspense(<CheckoutPage />) },
               { path: 'orders/:id', element: withSuspense(<OrderTrackingPage />) },
               { path: 'profile', element: withSuspense(<ProfilePage />) },
-              { path: 'catering', element: withSuspense(<CateringPage />) },
-              { path: 'gallery', element: withSuspense(<GalleryPage />) },
-              { path: 'about', element: withSuspense(<AboutPage />) },
+              { path: 'catering', element: samplePage(<CateringPage />) },
+              { path: 'gallery', element: samplePage(<GalleryPage />) },
+              { path: 'about', element: samplePage(<AboutPage />) },
               { path: 'contact', element: withSuspense(<ContactPage />) },
               ...(import.meta.env.DEV
                 ? [{ path: 'style-guide', element: withSuspense(<StyleGuidePage />) }]

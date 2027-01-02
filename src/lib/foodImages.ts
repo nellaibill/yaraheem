@@ -6,8 +6,7 @@
 export const FOOD_IMAGES: Record<string, string> = {
   'chicken-biryani':
     'https://upload.wikimedia.org/wikipedia/commons/5/5a/Chicken_biriyani_%40_Star_Ambur_Biriyani_%287519153014%29.jpg',
-  'mandi-biryani': 'https://upload.wikimedia.org/wikipedia/commons/1/13/Mandi_Biryani.jpg',
-  'bucket-biryani': 'https://upload.wikimedia.org/wikipedia/commons/9/98/The_Red_Bucket_Biryani.jpg',
+  'mandi-biryani': 'https://upload.wikimedia.org/wikipedia/commons/1/13/Mandi_Biryani.jpg',
   'chicken-fried-rice':
     'https://upload.wikimedia.org/wikipedia/commons/5/5b/Chicken_fried_rice_-_Stir_Fry_by_CK_2023-12-02.jpg',
   'chicken-noodles': 'https://upload.wikimedia.org/wikipedia/commons/6/6e/Chicken_noodles_01.jpg',
@@ -16,9 +15,7 @@ export const FOOD_IMAGES: Record<string, string> = {
   'pepper-chicken': 'https://upload.wikimedia.org/wikipedia/commons/1/1c/Dakshin_-_kozhi_varuval_%28332922772%29.jpg',
   'grill-chicken': 'https://upload.wikimedia.org/wikipedia/commons/c/c3/Chicken_Drumsticks_on_a_Grill.jpg',
   'bbq-chicken': 'https://upload.wikimedia.org/wikipedia/commons/9/9d/BBQ_Chicken_at_Craigs_BBQ.jpg',
-  'fried-chicken': 'https://upload.wikimedia.org/wikipedia/commons/f/fc/Fried_Crispy_chicken.jpg',
-  'french-fries':
-    'https://upload.wikimedia.org/wikipedia/commons/c/c8/McDonald%27s_French_Fries%2C_Canada%2C_2026-04-04.jpg',
+  'fried-chicken': 'https://upload.wikimedia.org/wikipedia/commons/f/fc/Fried_Crispy_chicken.jpg',
   'chicken-burger': 'https://upload.wikimedia.org/wikipedia/commons/b/b1/Chicken-burger-combo_%281%29.jpg',
   parotta: 'https://upload.wikimedia.org/wikipedia/commons/f/f8/Parotta_from_Kerala.jpg',
   mojito: 'https://upload.wikimedia.org/wikipedia/commons/7/77/Mojito_Cocktail.jpg',

@@ -116,7 +116,7 @@ export default function AdminOrdersPage() {
             <p className="text-muted-foreground py-12 text-center text-sm">No orders match this filter.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm [&_td]:pr-3 [&_td]:whitespace-nowrap [&_th]:pr-3 [&_th]:whitespace-nowrap">
                 <thead>
                   <tr className="text-muted-foreground border-b text-left text-xs">
                     <th className="pb-2 font-medium">Order</th>

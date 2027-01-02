@@ -9,8 +9,8 @@ import { STORAGE_KEYS } from '@/lib/constants'
 const SLIDES = [
   {
     icon: ChefHat,
-    title: 'Authentic South Tamil Nadu Biryani',
-    description: 'Dum-cooked recipes passed down for 15 years, made fresh for every order.',
+    title: 'Fresh Food, Cooked to Order',
+    description: 'Pick your favourites from our menu. Every order is made fresh.',
   },
   {
     icon: Clock,
@@ -19,8 +19,8 @@ const SLIDES = [
   },
   {
     icon: Sparkles,
-    title: 'Catering for Every Occasion',
-    description: 'From family dinners to 500-guest weddings — we handle it all.',
+    title: 'Pay Your Way',
+    description: 'UPI, card or cash on delivery. Get a GST bill with every order.',
   },
 ]
 

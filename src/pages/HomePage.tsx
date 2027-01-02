@@ -13,8 +13,8 @@ import { cateringPackages } from '@/features/catering/data/cateringData'
 import { galleryImages } from '@/features/gallery/data/galleryData'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useRestaurantSettings } from '@/hooks/useRestaurantSettings'
-import { HERO_BANNER_IMAGE } from '@/lib/foodImages'
 import { useShopIdentity } from '@/hooks/useShopIdentity'
+import { SAMPLE_PAGES } from '@/lib/appMode'
 import { formatCurrency } from '@/lib/utils'
 import type { MenuCategory, MenuSectionKey } from '@/types'
 
@@ -68,20 +68,13 @@ export default function HomePage() {
   return (
     <div>
       <section className="relative overflow-hidden">
-        <img
-          src={HERO_BANNER_IMAGE}
-          alt="A table of freshly cooked dishes"
-          className="absolute inset-0 h-full w-full object-cover"
-          loading="eager"
-        />
-        <div className="from-primary/95 via-primary/90 to-[#0f2f2c]/95 absolute inset-0 bg-gradient-to-br" />
-        <div className="bg-noise absolute inset-0 text-white/[0.04]" />
+        <div className="from-primary/5 to-background absolute inset-0 bg-gradient-to-b" />
         <div className="relative mx-auto flex max-w-7xl flex-col items-center gap-8 px-4 py-24 text-center sm:px-6 sm:py-32 lg:px-8">
           <motion.span
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="bg-gold/15 text-gold w-fit rounded-full px-4 py-1.5 text-xs font-semibold tracking-[0.2em] uppercase"
+            className="bg-primary/10 text-primary w-fit rounded-full px-4 py-1.5 text-xs font-semibold tracking-[0.2em] uppercase"
           >
             Dine-in &middot; Takeaway &middot; Home delivery
           </motion.span>
@@ -89,7 +82,7 @@ export default function HomePage() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1 }}
-            className="max-w-3xl text-balance font-display text-4xl font-bold text-white sm:text-6xl"
+            className="max-w-3xl text-balance font-display text-4xl font-bold text-foreground sm:text-6xl"
           >
             {shop.name}
           </motion.h1>
@@ -97,7 +90,7 @@ export default function HomePage() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="max-w-xl text-balance text-white/75 sm:text-lg"
+            className="text-muted-foreground max-w-xl text-balance sm:text-lg"
           >
             {shop.tagline} Order online for home delivery or takeaway, or come in for a meal with family and
             friends.
@@ -108,28 +101,30 @@ export default function HomePage() {
             transition={{ duration: 0.6, delay: 0.3 }}
             className="flex flex-col gap-3 sm:flex-row"
           >
-            <Button asChild size="lg" variant="gold" className="gap-2">
+            <Button asChild size="lg" className="gap-2">
               <Link to="/menu">
                 Order Online <ArrowRight className="size-4" />
               </Link>
             </Button>
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className="border-white/30 bg-white/5 text-white hover:bg-white/15 hover:text-white"
-            >
-              <Link to="/catering">Catering</Link>
-            </Button>
+            {SAMPLE_PAGES && (
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className=""
+              >
+                <Link to="/catering">Catering</Link>
+              </Button>
+            )}
           </motion.div>
         </div>
 
-        <div className="relative border-t border-white/10 bg-black/20">
+        <div className="relative border-y bg-white">
           <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 py-10 sm:px-6 lg:grid-cols-4 lg:px-8">
-            {STATS.map((stat) => (
-              <div key={stat.label} className="text-center text-white">
+            {STATS.filter((stat) => SAMPLE_PAGES || stat.value !== 'Catering').map((stat) => (
+              <div key={stat.label} className="text-center">
                 <p className="font-display text-2xl font-bold sm:text-3xl">{stat.value}</p>
-                <p className="text-xs text-white/60 sm:text-sm">{stat.label}</p>
+                <p className="text-muted-foreground text-xs sm:text-sm">{stat.label}</p>
               </div>
             ))}
           </div>
@@ -160,7 +155,7 @@ export default function HomePage() {
       {settings.offersEnabled && settings.bannerEnabled && (
         <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Link
-            to="/offers"
+            to={SAMPLE_PAGES ? '/offers' : '/menu'}
             className="from-gold/20 to-gold/5 border-gold/30 flex items-center justify-between gap-4 rounded-2xl border bg-gradient-to-r px-6 py-4 transition-colors hover:bg-gold/10"
           >
             <div className="flex items-center gap-3">
@@ -208,7 +203,7 @@ export default function HomePage() {
         <MenuSectionStrip section={sectionByKey('sunday')!} items={bySection('sunday')} />
       )}
       {todaysSpecialKey !== 'midnight' && sectionByKey('midnight') && (
-        <MenuSectionStrip section={sectionByKey('midnight')!} items={bySection('midnight')} dark />
+        <MenuSectionStrip section={sectionByKey('midnight')!} items={bySection('midnight')} />
       )}
 
       {combos.length > 0 && (
@@ -247,86 +242,89 @@ export default function HomePage() {
         </section>
       )}
 
-      <section className="bg-secondary/40 py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <SectionHeading
-            eyebrow="Catering"
-            title="Packages for Every Occasion"
-            description="From 20-guest gatherings to 500-guest weddings — fully staffed, fully catered."
-          />
-          <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {cateringPackages.slice(0, 4).map((pkg) => (
-              <CateringPackageCard key={pkg.id} pkg={pkg} onEnquire={() => navigate('/catering')} />
-            ))}
-          </div>
-        </div>
-      </section>
+      {SAMPLE_PAGES && (
+        <>
+          <section className="bg-secondary/40 py-20">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+              <SectionHeading
+                eyebrow="Catering"
+                title="Packages for Every Occasion"
+                description="From 20-guest gatherings to 500-guest weddings — fully staffed, fully catered."
+              />
+              <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                {cateringPackages.slice(0, 4).map((pkg) => (
+                  <CateringPackageCard key={pkg.id} pkg={pkg} onEnquire={() => navigate('/catering')} />
+                ))}
+              </div>
+            </div>
+          </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-        <div className="from-maroon relative overflow-hidden rounded-2xl bg-gradient-to-r to-[#134e4a] p-10 sm:p-16">
-          <div className="bg-noise absolute inset-0 text-white/[0.05]" />
-          <div className="relative flex flex-col items-start gap-5 sm:max-w-lg">
-            <span className="bg-gold/20 text-gold rounded-full px-3 py-1 text-xs font-semibold tracking-widest uppercase">
-              Catering Services
-            </span>
-            <h2 className="font-display text-3xl font-bold text-white sm:text-4xl">
-              Planning a Wedding or Corporate Event?
-            </h2>
-            <p className="text-white/75">
-              Choose from curated packages or build a custom menu. Our team manages everything from
-              live counters to full staffing.
-            </p>
-            <Button asChild variant="gold" size="lg" className="gap-2">
-              <Link to="/catering">
-                View Catering Packages <ArrowRight className="size-4" />
-              </Link>
-            </Button>
-          </div>
-          <DishVisual
-            seed="catering-cta"
-            category="biryani"
-            className="absolute top-1/2 right-8 hidden size-40 -translate-y-1/2 rounded-full lg:flex"
-          />
-        </div>
-      </section>
+          <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+            <div className="bg-primary/5 relative overflow-hidden rounded-2xl border p-10 sm:p-16">
+              <div className="relative flex flex-col items-start gap-5 sm:max-w-lg">
+                <span className="bg-primary/10 text-primary rounded-full px-3 py-1 text-xs font-semibold tracking-widest uppercase">
+                  Catering Services
+                </span>
+                <h2 className="font-display text-3xl font-bold sm:text-4xl">
+                  Planning a Wedding or Corporate Event?
+                </h2>
+                <p className="text-muted-foreground">
+                  Choose from curated packages or build a custom menu. Our team manages everything from
+                  live counters to full staffing.
+                </p>
+                <Button asChild size="lg" className="gap-2">
+                  <Link to="/catering">
+                    View Catering Packages <ArrowRight className="size-4" />
+                  </Link>
+                </Button>
+              </div>
+              <DishVisual
+                seed="catering-cta"
+                category="biryani"
+                className="absolute top-1/2 right-8 hidden size-40 -translate-y-1/2 rounded-full lg:flex"
+              />
+            </div>
+          </section>
 
-      <section className="bg-secondary/40 py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between">
-            <SectionHeading eyebrow="Gallery" title="From Our Kitchen" align="left" className="mb-0" />
-            <Link to="/gallery" className="text-primary hidden shrink-0 items-center gap-1 text-sm font-medium hover:underline sm:flex">
-              View gallery <ArrowRight className="size-3.5" />
-            </Link>
-          </div>
-          <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-            {galleryPreview.map((image, index) => (
-              <motion.div
-                key={image.id}
-                initial={{ opacity: 0, scale: 0.95 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true, margin: '-40px' }}
-                transition={{ duration: 0.3, delay: (index % 6) * 0.04 }}
-              >
-                <Link to="/gallery" className="group block overflow-hidden rounded-xl">
-                  <DishVisual
-                    seed={image.id}
-                    category="biryani"
-                    className="aspect-square w-full transition-transform duration-500 group-hover:scale-105"
-                    iconClassName="size-8"
-                  />
+          <section className="bg-secondary/40 py-20">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+              <div className="flex items-center justify-between">
+                <SectionHeading eyebrow="Gallery" title="From Our Kitchen" align="left" className="mb-0" />
+                <Link to="/gallery" className="text-primary hidden shrink-0 items-center gap-1 text-sm font-medium hover:underline sm:flex">
+                  View gallery <ArrowRight className="size-3.5" />
                 </Link>
-              </motion.div>
-            ))}
-          </div>
-          <div className="mt-6 flex justify-center sm:hidden">
-            <Button asChild variant="outline" className="gap-1.5">
-              <Link to="/gallery">
-                <ImageIcon className="size-4" /> View Gallery
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </section>
+              </div>
+              <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+                {galleryPreview.map((image, index) => (
+                  <motion.div
+                    key={image.id}
+                    initial={{ opacity: 0, scale: 0.95 }}
+                    whileInView={{ opacity: 1, scale: 1 }}
+                    viewport={{ once: true, margin: '-40px' }}
+                    transition={{ duration: 0.3, delay: (index % 6) * 0.04 }}
+                  >
+                    <Link to="/gallery" className="group block overflow-hidden rounded-xl">
+                      <DishVisual
+                        seed={image.id}
+                        category="biryani"
+                        className="aspect-square w-full transition-transform duration-500 group-hover:scale-105"
+                        iconClassName="size-8"
+                      />
+                    </Link>
+                  </motion.div>
+                ))}
+              </div>
+              <div className="mt-6 flex justify-center sm:hidden">
+                <Button asChild variant="outline" className="gap-1.5">
+                  <Link to="/gallery">
+                    <ImageIcon className="size-4" /> View Gallery
+                  </Link>
+                </Button>
+              </div>
+            </div>
+          </section>
+        </>
+      )}
 
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
         <SectionHeading
