@@ -214,6 +214,7 @@ try
     app.MapRestaurantSettingsEndpoints();
     app.MapDineInStaffEndpoints();
     app.MapDineInKitchenEndpoints();
+    app.MapKitchenOrderEndpoints();
     app.MapDineInPaymentEndpoints();
     app.MapAdminDiningTableEndpoints();
     if (demoData)

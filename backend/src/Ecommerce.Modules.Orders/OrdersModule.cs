@@ -22,6 +22,7 @@ public static class OrdersModule
             configuration.GetSection(Ecommerce.Shared.Infrastructure.Pricing.RestaurantTaxOptions.SectionName));
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<IOrderStatusTransitionService, OrderStatusTransitionService>();
+        services.AddScoped<IKitchenOrderService, KitchenOrderService>();
         services.AddValidatorsFromAssemblyContaining(typeof(OrdersModule));
 
         return services;

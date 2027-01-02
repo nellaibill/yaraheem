@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Check, ChefHat, Receipt, X } from 'lucide-react'
+import { Bike, Check, ChefHat, Receipt, X } from 'lucide-react'
+import { NEW_ONLINE_ORDER_EVENT } from '@/features/orders/useNewOnlineOrderAlert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -61,6 +62,13 @@ export default function AdminOrdersPage() {
   function refresh() {
     setVersion((v) => v + 1)
   }
+
+  // A new online order rang (see useNewOnlineOrderAlert): show it in the list too.
+  useEffect(() => {
+    const reload = () => setVersion((v) => v + 1)
+    window.addEventListener(NEW_ONLINE_ORDER_EVENT, reload)
+    return () => window.removeEventListener(NEW_ONLINE_ORDER_EVENT, reload)
+  }, [])
 
   async function handleStatusChange(orderId: string, status: BackendOrderStatus) {
     try {
@@ -154,6 +162,12 @@ export default function AdminOrdersPage() {
                           <Badge variant="outline" className={cn('border', ORDER_STATUS_META[order.status].badgeClassName)}>
                             {ORDER_STATUS_META[order.status].label}
                           </Badge>
+                          {order.status === 3 && order.kitchenReadyAt && (
+                            <Badge variant="outline" className="ml-1.5 gap-1 border-green-200 bg-green-50 text-green-700">
+                              <Bike className="size-3.5" />
+                              Ready for rider
+                            </Badge>
+                          )}
                         </td>
                         <td className="py-2.5 text-right font-medium whitespace-nowrap">
                           {formatCurrency(order.total)}

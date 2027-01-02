@@ -17,6 +17,9 @@ public class Order : BaseEntity
     public string? IdempotencyKey { get; set; }
     public string? CouponCode { get; set; }
 
+    /// <summary>When the kitchen marked the food ready for the rider (status stays Processing until pickup).</summary>
+    public DateTimeOffset? KitchenReadyAt { get; set; }
+
     public Address ShippingAddress { get; set; } = null!;
     public ICollection<OrderItem> Items { get; set; } = [];
     public ICollection<OrderStatusHistory> StatusHistory { get; set; } = [];

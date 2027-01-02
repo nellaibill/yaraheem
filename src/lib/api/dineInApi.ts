@@ -4,6 +4,7 @@ import type {
   DineInBillingRatesDto,
   DineInRoundPrintDto,
   DiningTableDto,
+  KitchenOnlineOrderDto,
   KitchenRoundDto,
   QuickBillPaymentMethod,
   TableSessionDto,
@@ -96,4 +97,21 @@ export function fetchKitchenQueue(): Promise<KitchenRoundDto[]> {
 
 export function advanceRoundStatus(roundId: string): Promise<KitchenRoundDto> {
   return staffApiPost<KitchenRoundDto>(`/api/staff/dinein/kitchen/rounds/${roundId}/advance`)
+}
+
+/** Accepted and cooking online orders for the kitchen screen, oldest first. */
+export function fetchKitchenOnlineOrders(): Promise<KitchenOnlineOrderDto[]> {
+  return staffApiGet<KitchenOnlineOrderDto[]>('/api/staff/kitchen/online-orders')
+}
+
+export function fetchKitchenOnlineOrder(orderId: string): Promise<KitchenOnlineOrderDto> {
+  return staffApiGet<KitchenOnlineOrderDto>(`/api/staff/kitchen/online-orders/${orderId}`)
+}
+
+export function startKitchenOnlineOrder(orderId: string): Promise<KitchenOnlineOrderDto> {
+  return staffApiPost<KitchenOnlineOrderDto>(`/api/staff/kitchen/online-orders/${orderId}/start`)
+}
+
+export function markKitchenOnlineOrderReady(orderId: string): Promise<KitchenOnlineOrderDto> {
+  return staffApiPost<KitchenOnlineOrderDto>(`/api/staff/kitchen/online-orders/${orderId}/ready`)
 }

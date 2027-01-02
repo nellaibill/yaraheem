@@ -148,6 +148,10 @@ namespace Ecommerce.Database.Migrations.Migrations.Orders
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted");
 
+                    b.Property<DateTimeOffset?>("KitchenReadyAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("kitchen_ready_at");
+
                     b.Property<string>("OrderNumber")
                         .IsRequired()
                         .HasMaxLength(30)

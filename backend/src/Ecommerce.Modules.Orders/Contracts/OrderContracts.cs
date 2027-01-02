@@ -48,7 +48,9 @@ public sealed record OrderDto(
     string? Gstin = null,
     string? FssaiLicenseNumber = null,
     string? SacCode = null,
-    bool CompositionScheme = false);
+    bool CompositionScheme = false,
+    // Set when the kitchen marked the food ready; the owner then sends it with a rider.
+    DateTimeOffset? KitchenReadyAt = null);
 
 public sealed record CustomerSummaryDto(
     Guid Id,
@@ -66,6 +68,18 @@ public sealed record CheckoutRequest(string PaymentMethod, ShippingAddressReques
 public sealed record CheckoutResponse(Guid OrderId, string OrderNumber, PaymentStatus PaymentStatus, string TransactionReference, string? RazorpayKeyId = null);
 
 public sealed record UpdateOrderStatusRequest(OrderStatus Status, string? Notes);
+
+/// <summary>An accepted online order as the kitchen sees it: what to cook, for whom, since when.</summary>
+public sealed record KitchenOnlineOrderDto(
+    Guid Id,
+    string OrderNumber,
+    OrderStatus Status,
+    string CustomerName,
+    DateTimeOffset PlacedAt,
+    DateTimeOffset? KitchenReadyAt,
+    IReadOnlyList<KitchenOnlineOrderItemDto> Items);
+
+public sealed record KitchenOnlineOrderItemDto(Guid Id, string ProductName, int Quantity);
 
 public sealed record AdminOrderQuery(
     OrderStatus? Status,

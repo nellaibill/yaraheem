@@ -231,6 +231,19 @@ export interface OrderDto {
   fssaiLicenseNumber?: string | null
   sacCode?: string | null
   compositionScheme?: boolean
+  /** Set when the kitchen marked the food ready; the owner then sends it with a rider. */
+  kitchenReadyAt?: string | null
+}
+
+/** An accepted online order as the kitchen sees it. Status 2 = accepted (new), 3 = preparing. */
+export interface KitchenOnlineOrderDto {
+  id: string
+  orderNumber: string
+  status: BackendOrderStatus
+  customerName: string
+  placedAt: string
+  kitchenReadyAt: string | null
+  items: { id: string; productName: string; quantity: number }[]
 }
 
 export interface CouponDto {

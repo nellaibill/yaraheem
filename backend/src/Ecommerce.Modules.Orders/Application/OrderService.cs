@@ -522,5 +522,6 @@ public sealed class OrderService(
         string.IsNullOrWhiteSpace(taxOptions.Value.Gstin) ? null : taxOptions.Value.Gstin.Trim(),
         string.IsNullOrWhiteSpace(taxOptions.Value.FssaiLicenseNumber) ? null : taxOptions.Value.FssaiLicenseNumber.Trim(),
         taxOptions.Value.SacCode,
-        taxOptions.Value.CompositionScheme && o.TaxAmount == 0);
+        taxOptions.Value.CompositionScheme && o.TaxAmount == 0,
+        o.KitchenReadyAt);
 }

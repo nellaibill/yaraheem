@@ -55,6 +55,9 @@ public static class RestaurantLicensing
         Routes =
         [
             new("/api/staff/dinein/kitchen", K.KitchenDisplay),
+            // Online orders on the kitchen screen: the screen needs Gold; cooking online orders needs online ordering.
+            new("/api/staff/kitchen", K.KitchenDisplay),
+            new("/api/staff/kitchen/online-orders", K.OnlineOrders, writesOnly: true),
             new("/api/staff/dinein", K.WaiterScreen, when: ctx => !ctx.User.IsInRole("Admin")),
             new("/api/admin/coupons", K.Coupons),
             new("/api/coupons", K.Coupons),

@@ -9,7 +9,9 @@ import { LicenceBanner } from '@/components/LicenceBanner'
 import { seedDemoDataIfNeeded } from '@/features/admin/lib/adminStore'
 import { useAdminAuth } from '@/features/admin/hooks/useAdminAuth'
 import { useStaffAuth } from '@/features/staff/hooks/useStaffAuth'
-import { SIGN_IN_PATH } from '@/lib/appMode'
+import { CUSTOMER_SITE, SIGN_IN_PATH } from '@/lib/appMode'
+import { OrderSoundButton } from '@/features/orders/OrderSoundButton'
+import { useNewOnlineOrderAlert } from '@/features/orders/useNewOnlineOrderAlert'
 import { useShopIdentity } from '@/hooks/useShopIdentity'
 
 /** Back-office frame: white left menu, white top bar, light grey page. */
@@ -23,6 +25,9 @@ export function AdminLayout() {
   useEffect(() => {
     seedDemoDataIfNeeded()
   }, [])
+
+  // Online ordering on: ring and pop up when a new online order comes in, on any admin page.
+  useNewOnlineOrderAlert(CUSTOMER_SITE)
 
   function handleLogout() {
     // One sign-in opened the admin pages and the billing screens: sign out of both.
@@ -64,6 +69,7 @@ export function AdminLayout() {
             </span>
           </div>
           <div className="flex items-center gap-3">
+            {CUSTOMER_SITE && <OrderSoundButton className="gap-1.5" />}
             {admin && (
               <span className="flex items-center gap-2">
                 <span className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-full text-sm font-semibold">

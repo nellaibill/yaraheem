@@ -63,6 +63,7 @@ public class RestaurantLicenceGateTests : IDisposable
         Assert.Contains("Waiter screen on phones and tablets: this needs the Gold plan, and you are on Silver. Call 94868 77453",
             await SendAsync("GET", "/api/staff/dinein/tables", "Waiter"));
         Assert.Contains("Kitchen display", await SendAsync("GET", "/api/staff/dinein/kitchen/rounds", "Kitchen"));
+        Assert.Contains("Kitchen display", await SendAsync("GET", "/api/staff/kitchen/online-orders", "Kitchen"));
         Assert.Contains("Coupons", await SendAsync("GET", "/api/admin/coupons", "Admin"));
         Assert.Contains("Activity log", await SendAsync("GET", "/api/admin/audit-logs", "Admin"));
         // Menu, settings and the sales report are in every plan.
@@ -76,6 +77,9 @@ public class RestaurantLicenceGateTests : IDisposable
         Install(LicenceTier.Gold);
         Assert.Null(await SendAsync("GET", "/api/staff/dinein/tables", "Waiter"));
         Assert.Null(await SendAsync("POST", "/api/staff/dinein/kitchen/rounds/1/advance", "Kitchen"));
+        // The kitchen screen lists online orders (none without the website) but cooks them only on Platinum.
+        Assert.Null(await SendAsync("GET", "/api/staff/kitchen/online-orders", "Kitchen"));
+        Assert.Contains("needs the Platinum plan", await SendAsync("POST", "/api/staff/kitchen/online-orders/1/start", "Kitchen"));
         Assert.Contains("needs the Platinum plan", await SendAsync("POST", "/api/cart/items", "Customer"));
         Assert.Contains("needs the Platinum plan", await SendAsync("POST", "/api/orders/checkout", "Customer"));
         Assert.Contains("Catering", await SendAsync("POST", "/api/catering/inquiries", null));
@@ -86,6 +90,7 @@ public class RestaurantLicenceGateTests : IDisposable
         Install(LicenceTier.Platinum);
         Assert.Null(await SendAsync("POST", "/api/cart/items", "Customer"));
         Assert.Null(await SendAsync("POST", "/api/catering/inquiries", null));
+        Assert.Null(await SendAsync("POST", "/api/staff/kitchen/online-orders/1/ready", "Kitchen"));
     }
 
     [Fact]
