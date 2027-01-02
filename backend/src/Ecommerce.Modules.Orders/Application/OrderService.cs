@@ -14,6 +14,8 @@ using Ecommerce.Modules.Payments.Contracts;
 using Ecommerce.Modules.Payments.Domain;
 using Ecommerce.Modules.Payments.Infrastructure;
 using Ecommerce.Shared.Infrastructure.Pricing;
+using Ecommerce.Shared.Infrastructure.Push;
+using Ecommerce.Shared.Infrastructure.Settings;
 using Ecommerce.Shared.Infrastructure.Sms;
 using Ecommerce.Shared.Infrastructure.WhatsApp;
 using Ecommerce.Shared.Kernel;
@@ -35,6 +37,8 @@ public sealed class OrderService(
     IAuditLogService auditLog,
     ISmsSender smsSender,
     IWhatsAppSender whatsAppSender,
+    IPushSender pushSender,
+    IShopIdentity shopIdentity,
     ILogger<OrderService> logger,
     Microsoft.Extensions.Options.IOptions<RestaurantTaxOptions> taxOptions) : IOrderService
 {
@@ -204,9 +208,9 @@ public sealed class OrderService(
         // is durably committed — if either fails, that's a UX nuisance, not a stock or money
         // correctness issue, so both deliberately sit outside the transaction above.
         await cartService.ClearCartAsync(userId, cancellationToken);
-        await SendOrderNotificationAsync(order.ShippingAddress.PhoneNumber,
-            $"Your order #{order.OrderNumber} for {FormatInr(order.Total)} has been placed. We'll text you as it moves through the kitchen.",
-            cancellationToken);
+        await NotifyCustomerAsync(order, "Order placed",
+            $"Your order #{order.OrderNumber} for {FormatInr(order.Total)} is placed. We'll tell you when the restaurant accepts it.",
+            sms: null, cancellationToken);
 
         return new CheckoutResponse(order.Id, order.OrderNumber, paymentResult.Status, paymentResult.TransactionReference, paymentResult.GatewayKeyId);
     }
@@ -260,14 +264,16 @@ public sealed class OrderService(
         };
     }
 
-    private static readonly IReadOnlyDictionary<OrderStatus, string> StatusNotificationText = new Dictionary<OrderStatus, string>
-    {
-        [OrderStatus.Confirmed] = "has been confirmed",
-        [OrderStatus.Processing] = "is being prepared",
-        [OrderStatus.Shipped] = "is out for delivery",
-        [OrderStatus.Delivered] = "has been delivered — enjoy your meal!",
-        [OrderStatus.Cancelled] = "has been cancelled",
-    };
+    // Every step goes by free app notification; only these two also go by SMS, and only to customers without the app.
+    private static readonly IReadOnlyDictionary<OrderStatus, (string Title, string Body, SmsTemplate? Sms)> StatusNotifications =
+        new Dictionary<OrderStatus, (string, string, SmsTemplate?)>
+        {
+            [OrderStatus.Confirmed] = ("Order accepted", "Your order #{0} is accepted and will be prepared soon.", SmsTemplate.OrderAccepted),
+            [OrderStatus.Processing] = ("Being prepared", "The kitchen is preparing your order #{0}.", null),
+            [OrderStatus.Shipped] = ("Out for delivery", "Your order #{0} is on its way.", SmsTemplate.OrderOutForDelivery),
+            [OrderStatus.Delivered] = ("Delivered", "Your order #{0} is delivered. Enjoy your meal!", null),
+            [OrderStatus.Cancelled] = ("Order cancelled", "Your order #{0} is cancelled.", null),
+        };
 
     public async Task<OrderDto> UpdateStatusAsync(Guid orderId, UpdateOrderStatusRequest request, Guid? changedByUserId, CancellationToken cancellationToken)
     {
@@ -281,29 +287,62 @@ public sealed class OrderService(
 
         await auditLog.LogAsync("Order.StatusChanged", "Order", order.Id.ToString(), $"{previousStatus} -> {order.Status}", cancellationToken);
 
-        if (StatusNotificationText.TryGetValue(order.Status, out var statusText))
+        if (StatusNotifications.TryGetValue(order.Status, out var note))
         {
-            await SendOrderNotificationAsync(order.ShippingAddress.PhoneNumber, $"Your order #{order.OrderNumber} {statusText}.", cancellationToken);
+            await NotifyCustomerAsync(order, note.Title, string.Format(note.Body, order.OrderNumber), note.Sms, cancellationToken);
         }
 
         return await GetByIdAsync(Guid.Empty, isAdmin: true, orderId, cancellationToken);
     }
 
-    /// <summary>Never throws — a notification-delivery failure must not fail the order operation it's attached to.</summary>
-    private async Task SendOrderNotificationAsync(string phoneNumber, string message, CancellationToken cancellationToken)
+    /// <summary>
+    /// App notification to the customer's phones (free). When none took it (a website customer, or no Firebase set up)
+    /// and the step is one of the two that matter most, an SMS (and WhatsApp, once set up) instead.
+    /// Never throws — a notification failure must not fail the order operation it's attached to.
+    /// </summary>
+    private async Task NotifyCustomerAsync(Order order, string title, string body, SmsTemplate? sms, CancellationToken cancellationToken)
     {
+        var phoneNumber = order.ShippingAddress.PhoneNumber;
+        var delivered = 0;
         try
         {
-            await smsSender.SendAsync(phoneNumber, message, cancellationToken);
+            var tokens = await identityDb.PushDevices.AsNoTracking()
+                .Where(d => d.UserId == order.UserId)
+                .Select(d => d.Token)
+                .ToListAsync(cancellationToken);
+            if (tokens.Count > 0)
+            {
+                var result = await pushSender.SendAsync(tokens, new PushMessage(title, body, $"/orders/{order.Id}"), cancellationToken);
+                delivered = result.Delivered;
+                if (result.InvalidTokens.Count > 0)
+                {
+                    var invalid = result.InvalidTokens.ToList();
+                    await identityDb.PushDevices.Where(d => invalid.Contains(d.Token)).ExecuteDeleteAsync(cancellationToken);
+                }
+            }
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Order SMS notification failed for {PhoneNumber} — order flow continues regardless.", phoneNumber);
+            logger.LogWarning(ex, "App notification failed for order {OrderNumber} — order flow continues regardless.", order.OrderNumber);
+        }
+
+        if (sms is null || delivered > 0) return;
+
+        string[] values;
+        try
+        {
+            values = [order.OrderNumber, await shopIdentity.GetShopNameAsync(cancellationToken)];
+            await smsSender.SendAsync(phoneNumber, sms.Value, values, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Order SMS failed for {PhoneNumber} — order flow continues regardless.", phoneNumber);
+            return;
         }
 
         try
         {
-            await whatsAppSender.SendAsync(phoneNumber, message, cancellationToken);
+            await whatsAppSender.SendAsync(phoneNumber, SmsTemplates.Render(sms.Value, values), cancellationToken);
         }
         catch (Exception ex)
         {

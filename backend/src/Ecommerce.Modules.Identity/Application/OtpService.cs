@@ -3,6 +3,7 @@ using System.Text;
 using Ecommerce.Modules.Identity.Contracts;
 using Ecommerce.Modules.Identity.Domain;
 using Ecommerce.Modules.Identity.Infrastructure;
+using Ecommerce.Shared.Infrastructure.Settings;
 using Ecommerce.Shared.Infrastructure.Sms;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -10,7 +11,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace Ecommerce.Modules.Identity.Application;
 
-public sealed class OtpService(IdentityDbContext db, ISmsSender smsSender, IHostEnvironment environment, IConfiguration configuration) : IOtpService
+public sealed class OtpService(IdentityDbContext db, ISmsSender smsSender, IShopIdentity shopIdentity, IHostEnvironment environment, IConfiguration configuration) : IOtpService
 {
     /// <summary>
     /// The code goes back in the response (and shows on the OTP screen) only on development and demo installs
@@ -33,10 +34,9 @@ public sealed class OtpService(IdentityDbContext db, ISmsSender smsSender, IHost
         });
         await db.SaveChangesAsync(cancellationToken);
 
-        await smsSender.SendAsync(
-            phoneNumber,
-            $"Your OTP is {code}. It expires in {OtpExpiryMinutes} minutes. Do not share this code with anyone.",
-            cancellationToken);
+        // DLT wording (SmsTemplates): "<code> is your OTP to sign in to <restaurant>. It is valid for 5 minutes..."
+        var shopName = await shopIdentity.GetShopNameAsync(cancellationToken);
+        await smsSender.SendAsync(phoneNumber, SmsTemplate.Otp, [code, shopName], cancellationToken);
 
         return new RequestOtpResponse(ShowCode ? code : null);
     }

@@ -19,6 +19,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { StatCard } from '@/features/admin/components/StatCard'
 import { DaySummaryWhatsApp } from '@/features/admin/components/DaySummaryWhatsApp'
 import { BackupStatusCard } from '@/features/admin/components/BackupStatusCard'
+import { SmsUsageCard } from '@/features/admin/components/SmsUsageCard'
 import { RevenueChart } from '@/features/admin/components/RevenueChart'
 import { TopSellingList } from '@/features/admin/components/TopSellingList'
 import { KitchenQueue } from '@/features/admin/components/KitchenQueue'
@@ -210,6 +211,8 @@ export default function AdminDashboardPage() {
       </div>
 
       <BackupStatusCard />
+
+      {CUSTOMER_SITE && <SmsUsageCard />}
 
       {missingDetails.length > 0 && (
         <Card className="border-amber-300 bg-amber-50">

@@ -1,6 +1,7 @@
 using Ecommerce.Modules.Settings.Application;
 using Ecommerce.Modules.Settings.Infrastructure;
 using Ecommerce.Shared.Infrastructure.Settings;
+using Ecommerce.Shared.Infrastructure.Sms;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -36,6 +37,8 @@ public static class SettingsModule
         services.AddScoped<IIntegrationSettingsStore, IntegrationSettingsStore>();
         services.AddScoped<IRestaurantSettingsService, RestaurantSettingsService>();
         services.AddScoped<IBillSettingsService, BillSettingsService>();
+        services.AddScoped<ISmsLog, SmsLog>();
+        services.AddScoped<IShopIdentity, ShopIdentity>();
 
         return services;
     }

@@ -190,6 +190,7 @@ try
     app.MapLicenceEndpoints();
     app.MapBackupStatusEndpoints();
     app.MapOtpEndpoints();
+    app.MapPushDeviceEndpoints();
     app.MapCategoryEndpoints();
     app.MapProductEndpoints();
     app.MapAdminProductImageEndpoints();
@@ -211,6 +212,7 @@ try
     app.MapCouponEndpoints();
     app.MapAdminCouponEndpoints();
     app.MapAdminIntegrationSettingsEndpoints();
+    app.MapAdminSmsUsageEndpoints();
     app.MapRestaurantSettingsEndpoints();
     app.MapDineInStaffEndpoints();
     app.MapDineInKitchenEndpoints();

@@ -11,6 +11,7 @@ public class SettingsDbContext(DbContextOptions<SettingsDbContext> options) : Au
     public DbSet<IntegrationSetting> IntegrationSettings => Set<IntegrationSetting>();
     public DbSet<RestaurantSettings> RestaurantSettings => Set<RestaurantSettings>();
     public DbSet<BillSettings> BillSettings => Set<BillSettings>();
+    public DbSet<SmsLogEntry> SmsLog => Set<SmsLogEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

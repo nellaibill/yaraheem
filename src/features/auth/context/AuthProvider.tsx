@@ -5,6 +5,7 @@ import { STORAGE_KEYS } from '@/lib/constants'
 import { requestOtpCode, verifyOtpCode } from '@/lib/api/otpApi'
 import { ApiError, CUSTOMER_SIGN_IN_NEEDED_EVENT, getApiSession, setApiSession, storeAuthResponse } from '@/lib/api/client'
 import { POS_HOME } from '@/lib/appMode'
+import { registerForOrderNotifications, unregisterOrderNotifications } from '@/lib/push'
 import type { AuthUser } from '@/types'
 import type { AuthResponse } from '@/lib/api/types'
 import { AuthContext } from '@/features/auth/context/auth-context'
@@ -69,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       // The server's sign-in for this number: cart, checkout and orders use it.
       storeAuthResponse(mobile, auth)
+      void registerForOrderNotifications()
 
       const now = new Date().toISOString()
       const existing = users[mobile]
@@ -99,6 +101,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const logout = useCallback(() => {
+    // Sends with the current sign-in before it is cleared below.
+    void unregisterOrderNotifications()
     setApiSession(null)
     persistActiveMobile(null)
   }, [persistActiveMobile])
@@ -112,6 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       toast.info('Please sign in again', { description: 'Enter your mobile number to get a new OTP.' })
     }
     if (activeMobile && getApiSession()?.mobile !== activeMobile) signInAgain()
+    else if (activeMobile) void registerForOrderNotifications()
     window.addEventListener(CUSTOMER_SIGN_IN_NEEDED_EVENT, signInAgain)
     return () => window.removeEventListener(CUSTOMER_SIGN_IN_NEEDED_EVENT, signInAgain)
   }, [activeMobile, logout])

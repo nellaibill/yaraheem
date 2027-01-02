@@ -21,8 +21,11 @@ public static class IntegrationSettingsEndpoints
         ("sms", "SMS (MSG91)",
         [
             ("Sms:Msg91ApiKey", "Auth Key"),
-            ("Sms:Msg91TemplateId", "DLT Template ID"),
+            ("Sms:Msg91OtpTemplateId", "OTP template ID"),
+            ("Sms:Msg91OrderAcceptedTemplateId", "Order accepted template ID"),
+            ("Sms:Msg91OutForDeliveryTemplateId", "Out for delivery template ID"),
             ("Sms:Msg91SenderId", "Sender ID"),
+            ("Sms:MonthlyAllowance", "SMS included per month"),
         ]),
         ("whatsapp", "WhatsApp (Twilio)",
         [
