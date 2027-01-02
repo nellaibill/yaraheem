@@ -9,6 +9,9 @@ public interface IAuthService
 
     /// <summary>Signs staff in by role and username (an owner may still type their email).</summary>
     Task<AuthResponse> StaffLoginAsync(StaffLoginRequest request, CancellationToken cancellationToken);
+
+    /// <summary>After a correct OTP: the customer account for this number (made on first sign-in), signed in.</summary>
+    Task<AuthResponse> SignInWithVerifiedPhoneAsync(string phoneNumber, CancellationToken cancellationToken);
     Task<AuthResponse> RefreshAsync(RefreshTokenRequest request, CancellationToken cancellationToken);
     Task<UserDto> GetCurrentUserAsync(Guid userId, CancellationToken cancellationToken);
     /// <summary>Frees the signed-out device for the licence's devices count.</summary>

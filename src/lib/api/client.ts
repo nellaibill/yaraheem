@@ -17,6 +17,9 @@ export class ApiError extends Error {
   }
 }
 
+/** Fired on window when the customer must sign in again (no sign-in for this number, or it ran out). */
+export const CUSTOMER_SIGN_IN_NEEDED_EVENT = 'customer:sign-in-needed'
+
 export interface StoredApiSession {
   mobile: string
   accessToken: string
@@ -85,6 +88,7 @@ async function performRefresh(): Promise<StoredApiSession | null> {
 
   if (!response.ok) {
     setApiSession(null)
+    window.dispatchEvent(new Event(CUSTOMER_SIGN_IN_NEEDED_EVENT))
     return null
   }
 

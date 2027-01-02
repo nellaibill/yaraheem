@@ -32,7 +32,7 @@ export default function OrderTrackingPage() {
     let cancelled = false
     setLoading(true)
     setNotFound(false)
-    ensureBackendSession(user.mobile, user.name)
+    ensureBackendSession(user.mobile)
       .then(() => Promise.all([fetchOrder(id), fetchOrderTracking(id)]))
       .then(([orderResult, trackingResult]) => {
         if (cancelled) return

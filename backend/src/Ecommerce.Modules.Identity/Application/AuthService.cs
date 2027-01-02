@@ -37,6 +37,11 @@ public sealed class AuthService(
     {
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
 
+        if (PhoneAccounts.IsReserved(normalizedEmail))
+        {
+            throw new ConflictException("This email address can't be used. Customers sign in with their mobile number.");
+        }
+
         var exists = await db.Users.AnyAsync(u => u.Email == normalizedEmail, cancellationToken);
         if (exists)
         {
@@ -66,9 +71,12 @@ public sealed class AuthService(
     {
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
 
-        var user = await db.Users
-            .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
-            .FirstOrDefaultAsync(u => u.Email == normalizedEmail, cancellationToken);
+        // Phone accounts open only with an OTP (SignInWithVerifiedPhoneAsync), never with a password.
+        var user = PhoneAccounts.IsReserved(normalizedEmail)
+            ? null
+            : await db.Users
+                .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
+                .FirstOrDefaultAsync(u => u.Email == normalizedEmail, cancellationToken);
 
         if (user is null || !user.IsActive || !passwordHasher.Verify(user.PasswordHash, request.Password))
         {
@@ -115,6 +123,75 @@ public sealed class AuthService(
 
         return await IssueTokensAsync(user, roles, cancellationToken);
     }
+
+    public async Task<AuthResponse> SignInWithVerifiedPhoneAsync(string phoneNumber, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await SignInPhoneAccountAsync(phoneNumber, cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Two sign-ins for a new number at the same moment: the other one made the account, so use it.
+            db.ChangeTracker.Clear();
+            return await SignInPhoneAccountAsync(phoneNumber, cancellationToken);
+        }
+    }
+
+    private async Task<AuthResponse> SignInPhoneAccountAsync(string phoneNumber, CancellationToken cancellationToken)
+    {
+        var email = PhoneAccounts.EmailFor(phoneNumber);
+        var legacyEmail = PhoneAccounts.LegacyEmailFor(phoneNumber);
+
+        var user = await db.Users
+            .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
+            .FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
+
+        if (user is null)
+        {
+            user = await db.Users
+                .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
+                .FirstOrDefaultAsync(u => u.Email == legacyEmail, cancellationToken);
+            if (user is not null)
+            {
+                // Made by the old sign-in bridge: keep the account (and its orders), drop the guessable password.
+                user.Email = email;
+                user.PasswordHash = passwordHasher.Hash(UnusablePassword());
+            }
+        }
+
+        string[] roles;
+        if (user is null)
+        {
+            var customerRole = await db.Roles.FirstOrDefaultAsync(r => r.NormalizedName == Role.WellKnown.Customer.ToUpperInvariant(), cancellationToken)
+                                ?? throw new NotFoundException("Role", Role.WellKnown.Customer);
+            user = new User
+            {
+                Email = email,
+                PasswordHash = passwordHasher.Hash(UnusablePassword()),
+                FirstName = "Guest",
+                LastName = phoneNumber[^4..],
+                PhoneNumber = phoneNumber,
+            };
+            user.UserRoles.Add(new UserRole { UserId = user.Id, RoleId = customerRole.Id });
+            db.Users.Add(user);
+            roles = [Role.WellKnown.Customer];
+        }
+        else
+        {
+            if (!user.IsActive)
+            {
+                throw new UnauthorizedAppException("This account is blocked. Please contact the restaurant.");
+            }
+            roles = user.UserRoles.Select(ur => ur.Role.Name).ToArray();
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        return await IssueTokensAsync(user, roles, cancellationToken);
+    }
+
+    /// <summary>A phone account's stored password: random, never shown, so only the OTP opens the account.</summary>
+    private static string UnusablePassword() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
     public async Task<AuthResponse> RefreshAsync(RefreshTokenRequest request, CancellationToken cancellationToken)
     {
@@ -244,7 +321,7 @@ public sealed class AuthService(
         {
             UserId = user.Id,
             Token = refreshTokenValue,
-            ExpiresAt = DateTimeOffset.UtcNow.AddDays(_jwtOptions.RefreshTokenDays),
+            ExpiresAt = DateTimeOffset.UtcNow.AddDays(IsCustomerOnly(roles) ? _jwtOptions.CustomerRefreshTokenDays : _jwtOptions.RefreshTokenDays),
         });
 
         if (persistRevocation)
@@ -254,6 +331,9 @@ public sealed class AuthService(
 
         return new AuthResponse(accessToken, refreshTokenValue, accessTokenExpiresAt, ToDto(user, roles));
     }
+
+    private static bool IsCustomerOnly(IReadOnlyList<string> roles) =>
+        roles.Count > 0 && roles.All(r => r == Role.WellKnown.Customer);
 
     private static UserDto ToDto(User user, IReadOnlyList<string> roles) =>
         new(user.Id, user.Email, user.FirstName, user.LastName, user.PhoneNumber, roles);

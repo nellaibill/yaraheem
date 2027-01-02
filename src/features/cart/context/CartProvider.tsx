@@ -80,7 +80,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return
     }
     let cancelled = false
-    ensureBackendSession(user.mobile, user.name)
+    ensureBackendSession(user.mobile)
       .then(() => fetchCart())
       .then((cart) => {
         if (!cancelled) setCart(cart)

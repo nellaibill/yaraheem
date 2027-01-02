@@ -1,4 +1,5 @@
 import { apiPostAnonymous } from '@/lib/api/client'
+import type { AuthResponse } from '@/lib/api/types'
 
 export interface RequestOtpResponse {
   devOnlyCode: string | null
@@ -6,6 +7,8 @@ export interface RequestOtpResponse {
 
 export interface VerifyOtpResponse {
   verified: boolean
+  /** The customer's server sign-in, given only when the code was right. */
+  auth?: AuthResponse | null
 }
 
 export function requestOtpCode(phoneNumber: string): Promise<RequestOtpResponse> {

@@ -1,10 +1,12 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { readStorage, writeStorage } from '@/lib/storage'
 import { STORAGE_KEYS } from '@/lib/constants'
 import { requestOtpCode, verifyOtpCode } from '@/lib/api/otpApi'
-import { ApiError } from '@/lib/api/client'
+import { ApiError, CUSTOMER_SIGN_IN_NEEDED_EVENT, getApiSession, setApiSession, storeAuthResponse } from '@/lib/api/client'
+import { POS_HOME } from '@/lib/appMode'
 import type { AuthUser } from '@/types'
+import type { AuthResponse } from '@/lib/api/types'
 import { AuthContext } from '@/features/auth/context/auth-context'
 
 type UserDirectory = Record<string, AuthUser>
@@ -48,9 +50,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const verifyOtp = useCallback(
     async (mobile: string, code: string) => {
       let verified = false
+      let auth: AuthResponse | null = null
       try {
         const result = await verifyOtpCode(mobile, code)
         verified = result.verified
+        auth = result.auth ?? null
       } catch (error) {
         toast.error('Could not verify OTP', {
           description: error instanceof ApiError ? error.message : 'Something went wrong — please try again.',
@@ -59,6 +63,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       if (!verified) return false
+      if (!auth) {
+        toast.error('Could not sign in', { description: 'Please try again in a moment.' })
+        return false
+      }
+      // The server's sign-in for this number: cart, checkout and orders use it.
+      storeAuthResponse(mobile, auth)
 
       const now = new Date().toISOString()
       const existing = users[mobile]
@@ -89,8 +99,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const logout = useCallback(() => {
+    setApiSession(null)
     persistActiveMobile(null)
   }, [persistActiveMobile])
+
+  // Signed in here but not on the server (an older sign-in, or it ran out): sign in again with an OTP.
+  useEffect(() => {
+    if (!POS_HOME) return
+    const signInAgain = () => {
+      if (readStorage<string | null>(STORAGE_KEYS.authActiveMobile, null) === null) return
+      logout()
+      toast.info('Please sign in again', { description: 'Enter your mobile number to get a new OTP.' })
+    }
+    if (activeMobile && getApiSession()?.mobile !== activeMobile) signInAgain()
+    window.addEventListener(CUSTOMER_SIGN_IN_NEEDED_EVENT, signInAgain)
+    return () => window.removeEventListener(CUSTOMER_SIGN_IN_NEEDED_EVENT, signInAgain)
+  }, [activeMobile, logout])
 
   const user = activeMobile ? (users[activeMobile] ?? null) : null
 

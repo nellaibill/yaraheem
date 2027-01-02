@@ -8,4 +8,5 @@ public sealed record RequestOtpResponse(
 
 public sealed record VerifyOtpRequest(string PhoneNumber, string Code);
 
-public sealed record VerifyOtpResponse(bool Verified);
+/// <summary>Auth is the customer's sign-in, given only when the code was right.</summary>
+public sealed record VerifyOtpResponse(bool Verified, AuthResponse? Auth = null);

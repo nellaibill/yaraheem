@@ -69,7 +69,7 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!user) return
     let cancelled = false
-    ensureBackendSession(user.mobile, user.name)
+    ensureBackendSession(user.mobile)
       .then(() => fetchMyOrders(1, 50))
       .then((result) => {
         if (!cancelled) setOrders(result.items)
