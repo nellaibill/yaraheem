@@ -111,7 +111,7 @@ export default function OtpPage() {
 
       {devCode && (
         <p className="text-muted-foreground mt-4 text-center text-xs">
-          Dev only — no SMS provider configured, use <span className="font-semibold">{devCode}</span> to continue
+          Demo: no SMS is sent. Use <span className="font-semibold">{devCode}</span> to continue
         </p>
       )}
 

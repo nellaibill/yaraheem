@@ -30,8 +30,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const result = await requestOtpCode(mobile)
       if (result.devOnlyCode) {
         // Backend only ever populates this outside Production — real deployments never see it.
-        toast.success(`Dev-only OTP for ${mobile}: ${result.devOnlyCode}`, {
-          description: 'No SMS provider configured on the backend — see backend/SECRETS.md.',
+        toast.success(`Demo OTP for ${mobile}: ${result.devOnlyCode}`, {
+          description: 'Demo install: no SMS is sent.',
         })
       } else {
         toast.success('OTP sent', { description: `Sent to +91 ${mobile}` })

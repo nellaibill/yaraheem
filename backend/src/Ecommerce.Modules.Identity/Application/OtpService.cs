@@ -5,12 +5,19 @@ using Ecommerce.Modules.Identity.Domain;
 using Ecommerce.Modules.Identity.Infrastructure;
 using Ecommerce.Shared.Infrastructure.Sms;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 
 namespace Ecommerce.Modules.Identity.Application;
 
-public sealed class OtpService(IdentityDbContext db, ISmsSender smsSender, IHostEnvironment environment) : IOtpService
+public sealed class OtpService(IdentityDbContext db, ISmsSender smsSender, IHostEnvironment environment, IConfiguration configuration) : IOtpService
 {
+    /// <summary>
+    /// The code goes back in the response (and shows on the OTP screen) only on development and demo installs
+    /// (Demo:SeedData), which hold sample data and send no SMS. A restaurant's own server never returns it.
+    /// </summary>
+    private bool ShowCode => environment.IsDevelopment() || configuration.GetValue("Demo:SeedData", false);
+
     private const int OtpExpiryMinutes = 5;
     private const int OtpLength = 6;
 
@@ -31,7 +38,7 @@ public sealed class OtpService(IdentityDbContext db, ISmsSender smsSender, IHost
             $"Your OTP is {code}. It expires in {OtpExpiryMinutes} minutes. Do not share this code with anyone.",
             cancellationToken);
 
-        return new RequestOtpResponse(environment.IsDevelopment() ? code : null);
+        return new RequestOtpResponse(ShowCode ? code : null);
     }
 
     public async Task<VerifyOtpResponse> VerifyAsync(string phoneNumber, string code, CancellationToken cancellationToken)
